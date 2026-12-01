@@ -11,11 +11,13 @@ import (
 	"net/url"
 	"os"
 	"runtime/debug"
+	"sync/atomic"
 	"time"
 
 	"github.com/xmhrnx/giode"
 
 	"github.com/godownload/godownload/assets"
+	"github.com/godownload/godownload/internal/agentapi"
 	"github.com/godownload/godownload/internal/fileutil"
 	"github.com/godownload/godownload/internal/manager"
 	"github.com/godownload/godownload/internal/server"
@@ -45,6 +47,10 @@ type goDownload struct {
 	srv     *server.Server
 	st      *state.State
 	root    *ui.Root
+	// handoff serves GoCode's tools when it asks the open app for them.
+	handoff *agentapi.Server
+	// ready holds the manager once it runs, for other goroutines.
+	ready atomic.Pointer[manager.Manager]
 }
 
 func run() error {
@@ -56,6 +62,10 @@ func run() error {
 		return err
 	}
 	g := &goDownload{dataDir: dataDir}
+	g.handoff = agentapi.NewServer(g.readyManager)
+	// When GoCode starts GoDownload while it's already open, this launch only
+	// hands its arguments over and exits, so carry its MCP request in them.
+	os.Args = agentapi.HandOffArg(os.Args)
 	g.app = giode.New(giode.Config{
 		Title:       "GoDownload",
 		Size:        image.Pt(1240, 780),
@@ -70,13 +80,18 @@ func run() error {
 		MaxFPS:      60,
 		SingleInstanceLock: &giode.SingleInstanceLock{
 			UniqueID:     "5d0c2f2e-godownload-0b6a7f8e",
-			OnLaunchArgs: func(args []string) { g.root.OpenArgs(args) },
+			OnLaunchArgs: g.launchArgs,
 		},
 		OnStartup:  g.startup,
 		OnShutdown: g.shutdown,
 		OnOpenURL:  func(u *url.URL) { g.root.OpenArgs([]string{u.String()}) },
 		OnFileDrop: func(paths []string) { g.root.OpenArgs(paths) },
 	})
+	// Tools for apps that hand GoDownload their downloads (GoCode). They only
+	// exist when the app is started with Giode's MCP server on (GIODE_MCP=1).
+	for _, t := range agentapi.Tools(g.readyManager) {
+		g.app.MCPTool(t)
+	}
 	return g.app.Run(func() giode.Element { return g.root.View() })
 }
 
@@ -116,9 +131,28 @@ func (g *goDownload) start() error {
 	g.st = state.New(g.app, g.m, g.srv, toasts)
 	g.root = ui.NewRoot(g.st)
 	g.m.Start()
+	g.ready.Store(g.m)
 	g.root.Start()
-	g.root.OpenArgs(os.Args[1:])
+	// Started with MCP on, Giode's server already has the tools: just drop
+	// the hand-off argument.
+	g.root.OpenArgs(agentapi.StripArg(os.Args[1:]))
 	return nil
+}
+
+// readyManager is the download manager once started, else nil. It is read from
+// MCP tool handlers, which run on server goroutines.
+func (g *goDownload) readyManager() *manager.Manager {
+	return g.ready.Load()
+}
+
+// launchArgs takes a later launch's arguments: links and .torrent files to
+// add, and GoCode asking for its download tools.
+func (g *goDownload) launchArgs(args []string) {
+	rest, err := g.handoff.Take(args)
+	if err != nil {
+		g.st.Notify(err)
+	}
+	g.root.OpenArgs(rest)
 }
 
 // shutdown saves the list and stops the server when the app quits.

@@ -118,6 +118,12 @@ short fixed list on `127.0.0.1`, and the extension finds it. It accepts requests
 origins (`chrome-extension://`, `moz-extension://`), never from web pages, and
 can require a pairing token (Settings › Browser).
 
+## Other apps
+
+GoCode (or any MCP client) can hand its downloads to GoDownload through two
+MCP tools, `add_download` and `get_download`; see
+[docs/AGENT_TOOLS.md](docs/AGENT_TOOLS.md).
+
 ## Building
 
 Go 1.26.6+. Linux also needs Gio's system libraries:

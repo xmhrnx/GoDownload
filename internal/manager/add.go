@@ -52,6 +52,12 @@ type AddRequest struct {
 	SeedRatio   float64
 
 	Start StartMode
+
+	// Exact saves to Dir/Name as given, replacing a file already there,
+	// instead of a sanitized, unused name. Name must be a plain file name.
+	Exact bool
+	// Urgent starts the download at once, ahead of the queue.
+	Urgent bool
 }
 
 // ErrDuplicate means the same file or torrent is already in the list.
@@ -78,6 +84,7 @@ func (m *Manager) Add(r AddRequest) (string, error) {
 		Checksum:       r.Checksum,
 		Request:        r.Headers,
 		Resumable:      r.Resumable || r.Kind != model.KindHTTP,
+		Urgent:         r.Urgent,
 		Status:         model.StatusQueued,
 	}
 	if d.Category == "" {
@@ -111,6 +118,11 @@ func (m *Manager) Add(r AddRequest) (string, error) {
 		if d.Name == "download" {
 			d.Name = hash
 		}
+	} else if r.Exact {
+		if err := checkExactName(r.Dir, r.Name); err != nil {
+			return "", err
+		}
+		d.Name = r.Name
 	} else {
 		d.Name = filepath.Base(fileutil.UniquePath(d.Dir, d.Name, m.reservedLocked))
 	}
@@ -273,4 +285,16 @@ func (m *Manager) InspectTorrent(ctx context.Context, src bt.Source) (bt.Meta, e
 		return meta, fmt.Errorf("no peers sent the torrent's details in time; it may have no seeders")
 	}
 	return meta, err
+}
+
+// checkExactName accepts an absolute folder and a plain file name: no
+// folders inside the name, so it can't reach outside the folder.
+func checkExactName(dir, name string) error {
+	if !filepath.IsAbs(dir) {
+		return fmt.Errorf("folder %q isn't an absolute path", dir)
+	}
+	if name == "" || name == "." || name == ".." || filepath.Base(name) != name || strings.ContainsAny(name, `/\`) {
+		return fmt.Errorf("file name %q must be a plain name, without folders", name)
+	}
+	return nil
 }

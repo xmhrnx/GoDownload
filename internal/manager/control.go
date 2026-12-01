@@ -109,11 +109,15 @@ func (m *Manager) scheduleLocked() {
 	}
 	slices.SortFunc(queued, func(a, b *entry) int { return a.d.AddedAt.Compare(b.d.AddedAt) })
 	for _, e := range queued {
-		if active >= m.maxActiveLocked() {
-			return
+		switch {
+		case e.d.Urgent:
+			// Someone is waiting: start now, whatever the limit.
+			m.startLocked(e)
+			active++
+		case active < m.maxActiveLocked():
+			m.startLocked(e)
+			active++
 		}
-		m.startLocked(e)
-		active++
 	}
 }
 

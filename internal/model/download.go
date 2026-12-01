@@ -72,6 +72,9 @@ type Download struct {
 	Scheduled bool `json:"scheduled,omitempty"`
 	// Stopped marks a download the user paused, which the queue must not start.
 	Stopped bool `json:"stopped,omitempty"`
+	// Urgent downloads start at once, ahead of the queue and its limit: an
+	// app (GoCode) is waiting for them.
+	Urgent bool `json:"urgent,omitempty"`
 }
 
 // RequestHeaders carries what the browser knew about an HTTP request, so the
