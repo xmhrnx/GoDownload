@@ -13,9 +13,11 @@ import (
 	"github.com/anacrolix/torrent/metainfo"
 )
 
-// seedFor makes the engine seed a file and returns a separate client that
-// downloads it from the engine.
-func seedFor(t *testing.T, size int) (*Handle, *torrent.Torrent) {
+// seedFor makes the engine seed a file at uploadLimit bytes a second and
+// returns a separate client that downloads it from the engine. The limit is set
+// before the client connects: over loopback it would otherwise take the whole
+// file at once.
+func seedFor(t *testing.T, size int, uploadLimit int64) (*Handle, *torrent.Torrent) {
 	t.Helper()
 	dir := t.TempDir()
 	data := make([]byte, size)
@@ -42,6 +44,7 @@ func seedFor(t *testing.T, size int) (*Handle, *torrent.Torrent) {
 		t.Fatal(err)
 	}
 	h.Start(nil, true)
+	h.SetUploadLimit(uploadLimit)
 	return h, leech(t, &mi, h)
 }
 
@@ -58,7 +61,8 @@ func leech(t *testing.T, mi *metainfo.MetaInfo, h *Handle) *torrent.Torrent {
 		t.Fatal(err)
 	}
 	lt.DownloadAll()
-	h.t.AddClientPeer(cl)
+	// The leech dials: a seeder with nothing to fetch may never dial out.
+	lt.AddClientPeer(h.e.cl)
 	return lt
 }
 
@@ -70,8 +74,7 @@ func rate(lt *torrent.Torrent, d time.Duration) float64 {
 }
 
 func TestUploadLimitAndSeedSwitch(t *testing.T) {
-	h, lt := seedFor(t, 64<<20)
-	h.SetUploadLimit(1 << 20)
+	h, lt := seedFor(t, 64<<20, 1<<20)
 	time.Sleep(time.Second) // connect and get going
 	if r := rate(lt, 3*time.Second); r > 1.4*(1<<20) || r < 0.5*(1<<20) {
 		t.Fatalf("limited to 1 MB/s, uploaded %.2f MB/s", r/(1<<20))

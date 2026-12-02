@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/open"
 
 	"github.com/godownload/godownload/internal/categorize"
 	"github.com/godownload/godownload/internal/format"
@@ -45,7 +46,7 @@ func NewPlayDialog(s *state.State) *PlayDialog {
 	d.browser = giode.Button("Open in browser", theme.QuietButton).Icon(theme.Icon("globe", 15, "")).OnClick(func() {
 		d.open = false
 		go func() {
-			err := s.App.OpenURL(context.Background(), d.url)
+			err := open.URL(context.Background(), s.App, d.url)
 			s.App.Post(func() { s.Notify(err) })
 		}()
 	})
@@ -55,7 +56,7 @@ func NewPlayDialog(s *state.State) *PlayDialog {
 	})
 	d.goplay = giode.Button("Get GoPlay", theme.PrimaryButton).Icon(theme.Icon("tv", 15, "#FFFFFF")).OnClick(func() {
 		go func() {
-			err := s.App.OpenURL(context.Background(), player.GoPlayURL)
+			err := open.URL(context.Background(), s.App, player.GoPlayURL)
 			s.App.Post(func() { s.Notify(err) })
 		}()
 	})

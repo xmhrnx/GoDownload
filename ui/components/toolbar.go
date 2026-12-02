@@ -24,11 +24,13 @@ type Toolbar struct {
 	whenDone *WhenDoneMenu
 	schedule *ToolButton
 	settings *ToolButton
+	extra    []giode.Element
 }
 
 // NewToolbar creates the toolbar's controls once.
-func NewToolbar(s *state.State) *Toolbar {
-	t := &Toolbar{s: s}
+// extra goes at the end, after the app-wide buttons (the theme switch).
+func NewToolbar(s *state.State, extra ...giode.Element) *Toolbar {
+	t := &Toolbar{s: s, extra: extra}
 	withSelection := func(fn func(ids []string)) func() {
 		return func() {
 			if ids := s.Selected(); len(ids) > 0 {
@@ -82,10 +84,7 @@ func (t *Toolbar) title() string {
 // Layout draws the toolbar.
 func (t *Toolbar) Layout(gtx giode.Context) giode.Dimensions {
 	sep := giode.Box(giode.Styles{Width: 1, Height: 20, Background: "theme.border", Margin: giode.SymmetricInset(4, 0)})
-	return giode.Row(giode.Styles{
-		Align: giode.AlignCenter, Gap: 4, Padding: giode.Inset{Left: 20, Right: 12, Top: 12, Bottom: 10},
-		Width: -1, Wrap: giode.WrapNoWrap,
-	},
+	kids := []giode.Element{
 		giode.Stack(giode.Styles{Gap: 2, FlexGrow: 1},
 			giode.Text(t.title(), giode.Styles{FontSize: theme.SizeHeading, FontWeight: giode.FontWeightBold, Color: "theme.text"}),
 			giode.Text(fmt.Sprintf("%d items", len(t.s.Visible)), theme.Muted(theme.SizeSmall)),
@@ -95,5 +94,10 @@ func (t *Toolbar) Layout(gtx giode.Context) giode.Dimensions {
 		t.resume, t.pause, t.play, t.folder, t.repair, t.remove,
 		sep,
 		t.whenDone, t.schedule, t.settings,
-	).Layout(gtx)
+	}
+	kids = append(kids, t.extra...)
+	return giode.Row(giode.Styles{
+		Align: giode.AlignCenter, Gap: 4, Padding: giode.Inset{Left: 20, Right: 12, Top: 12, Bottom: 10},
+		Width: -1, Wrap: giode.WrapNoWrap,
+	}, kids...).Layout(gtx)
 }

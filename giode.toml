@@ -17,3 +17,30 @@ ldflags = "-s -w"
 name = "BitTorrent file"
 extensions = ["torrent"]
 mime_types = ["application/x-bittorrent"]
+
+# The Windows setup program, styled like the app.
+[windows.installer]
+welcome_image = "assets/installer-side.png"
+header_image = "assets/installer-header.png"
+welcome_title = "Welcome to GoDownload"
+welcome_text = "GoDownload downloads files over many connections at once, handles torrents, and lets you play videos while they download.\n\nClick Next to continue."
+finish_title = "GoDownload is installed"
+finish_text = "Add the browser extension from the app's settings to send downloads to GoDownload."
+choose_shortcuts = true
+desktop_shortcut = true
+# Lets torrent peers connect in, which keeps torrents fast.
+firewall = true
+
+[[windows.installer.option]]
+id = "launch-at-login"
+label = "Start GoDownload when I sign in"
+default = true
+
+# The macOS disk image: drag the app onto Applications, over the arrow.
+[macos.dmg]
+background = "assets/dmg-background.png"
+background_2x = "assets/dmg-background@2x.png"
+window_size = [660, 400]
+icon_size = 112
+app_position = [165, 210]
+applications_position = [495, 210]

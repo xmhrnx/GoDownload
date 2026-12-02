@@ -8,6 +8,7 @@ import (
 	"github.com/godownload/godownload/internal/categorize"
 	"github.com/godownload/godownload/internal/fileutil"
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/open"
 )
 
 // Notify shows a toast for an error, if there is one.
@@ -30,12 +31,12 @@ func (s *State) OpenFile(id string) {
 		var err error
 		if st, statErr := os.Stat(path); statErr == nil && st.IsDir() {
 			if main, _ := fileutil.MainFile(path); main != "" && categorize.IsMedia(main) {
-				err = s.App.OpenWith(context.Background(), main)
+				err = open.With(context.Background(), s.App, main)
 			} else {
-				err = s.App.OpenFolder(context.Background(), path)
+				err = open.Folder(context.Background(), s.App, path)
 			}
 		} else {
-			err = s.App.OpenWith(context.Background(), path)
+			err = open.With(context.Background(), s.App, path)
 		}
 		s.App.Post(func() { s.Notify(err) })
 	}()
@@ -53,7 +54,7 @@ func (s *State) OpenFolder(id string) {
 		dir = path // a torrent's folder
 	}
 	go func() {
-		err := s.App.OpenFolder(context.Background(), dir)
+		err := open.Folder(context.Background(), s.App, dir)
 		s.App.Post(func() { s.Notify(err) })
 	}()
 }

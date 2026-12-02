@@ -5,7 +5,7 @@ go 1.26.6
 require (
 	github.com/anacrolix/generics v0.2.0
 	github.com/anacrolix/torrent v1.63.0
-	github.com/xmhrnx/giode v1.0.29-alpha.1
+	github.com/xmhrnx/giode v1.0.33-alpha.1.0.20261202151401-3df05f786ee4
 	golang.org/x/time v0.16.0
 )
 

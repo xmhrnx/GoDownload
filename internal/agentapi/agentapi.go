@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/xmhrnx/giode/mcp"
+	"github.com/xmhrnx/giode/services/mcp"
 
 	"github.com/godownload/godownload/internal/categorize"
 	"github.com/godownload/godownload/internal/manager"

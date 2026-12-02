@@ -55,6 +55,13 @@ func NewEngine(cfg Config) (*Engine, error) {
 	}
 	tc := torrent.NewDefaultClientConfig()
 	tc.DataDir = cfg.DataDir
+	// Every torrent gets its own storage (Open). The client's default one is
+	// never used, but would otherwise open the same piece database as pc and
+	// wait for its lock at startup.
+	tc.DefaultStorage = storage.NewFileOpts(storage.NewFileClientOpts{
+		ClientBaseDir:   cfg.DataDir,
+		PieceCompletion: storage.NewMapPieceCompletion(),
+	})
 	tc.ListenPort = cfg.Port
 	tc.NoDHT = !cfg.DHT
 	tc.NoDefaultPortForwarding = !cfg.PortForward

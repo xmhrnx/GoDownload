@@ -81,8 +81,8 @@ extension.
 - The computer doesn't idle to sleep while downloads run.
 
 **Everything else**
-- Custom window frames: Windows-style caption buttons on Windows and Linux,
-  traffic lights on macOS.
+- Native window frames tinted to the app's theme: the system's title bar,
+  caption buttons, snap layouts and rounded corners, in the app's colours.
 - Light and dark themes, which can follow the system.
 - A tray icon (downloads and seeding continue with the window closed), start
   at login, and notifications.
@@ -142,6 +142,13 @@ giode build                   # this platform, into dist/ (needs the giode CLI)
 giode build windows-installer dmg deb appimage
 ```
 
+`giode build windows-installer` makes a setup program styled like the app
+(`assets/installer-*.png`). It lets the user choose the Start menu and desktop
+shortcuts and adds a Windows Firewall rule so torrent peers can connect.
+It also has a "Start GoDownload when I sign in" checkbox, which the app applies
+on its first run. `giode build dmg` lays out the macOS disk image over
+`assets/dmg-background*.png`. Both are configured in `giode.toml`.
+
 Plain `go build` works, but `giode build` adds the Gio patches, which are
 needed for drag-and-drop and close-to-tray on Linux, and it embeds the icon and
 registers `magnet:` and `.torrent` with the system.
@@ -175,7 +182,7 @@ ui/                     the window (Giode): one component per file
   theme/                palette, Inter font, icons, shared styles
   state/                UI model and actions
   listmodel/            filtering, sorting, selection (tested)
-  components/           title bars, sidebar, toolbar, list rows, details panel, …
+  components/           macOS title strip, sidebar, toolbar, list rows, details panel, …
   dialogs/              add, batch links, remove, refresh link, play, settings, scheduler, power
 extension/              the browser extension
 docs/STREAMING.md       the player protocol (for GoPlay and others)

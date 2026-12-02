@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/open"
 
 	"github.com/godownload/godownload/internal/model"
 	"github.com/godownload/godownload/internal/player"
@@ -31,7 +32,7 @@ func newStreamingSettings(s *state.State) *streamingSettings {
 	}
 	g.goplay = giode.Button("Get GoPlay", theme.PrimaryButton).Icon(theme.Icon("tv", 15, "#FFFFFF")).OnClick(func() {
 		go func() {
-			err := s.App.OpenURL(context.Background(), player.GoPlayURL)
+			err := open.URL(context.Background(), s.App, player.GoPlayURL)
 			s.App.Post(func() { s.Notify(err) })
 		}()
 	})

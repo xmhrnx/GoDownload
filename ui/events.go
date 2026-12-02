@@ -2,6 +2,7 @@ package ui
 
 import (
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/notification"
 
 	"github.com/godownload/godownload/internal/manager"
 )
@@ -14,7 +15,7 @@ func (r *Root) OnEvent(ev manager.Event) {
 		s.Toasts.ShowAction(giode.ToastSuccess, "Finished: "+ev.Title, "Open", func() { s.OpenFile(ev.ID) })
 		if s.M.Settings().Notifications && !s.App.Focused() {
 			// A notification that can't show is not worth interrupting for.
-			_ = s.App.Notify("Download complete", ev.Title)
+			_ = notification.Notify(s.App, "Download complete", ev.Title)
 		}
 	case manager.EventFailed:
 		if ev.Expired {

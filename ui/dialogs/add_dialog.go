@@ -7,6 +7,7 @@ import (
 	"io"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/files"
 
 	"github.com/godownload/godownload/internal/links"
 	"github.com/godownload/godownload/internal/manager"
@@ -95,9 +96,9 @@ func (d *AddDialog) Review(in []Incoming) {
 // PickTorrent opens a .torrent file from disk.
 func (d *AddDialog) PickTorrent() {
 	go func() {
-		files, err := d.s.App.PickFiles(context.Background(), giode.PickOptions{Types: []string{"torrent", "application/x-bittorrent"}, Multiple: true})
+		picked, err := files.Pick(context.Background(), d.s.App, files.PickOptions{Types: []string{"torrent", "application/x-bittorrent"}, Multiple: true})
 		var in []Incoming
-		for _, f := range files {
+		for _, f := range picked {
 			data, rerr := io.ReadAll(io.LimitReader(f, 32<<20))
 			f.Close()
 			if rerr != nil {

@@ -15,7 +15,7 @@ import (
 // Root is the whole window.
 type Root struct {
 	s        *state.State
-	title    giode.Element
+	title    *components.MacTitleBar
 	themeBtn *components.ToolButton
 	sidebar  *components.Sidebar
 	toolbar  *components.Toolbar
@@ -31,9 +31,9 @@ type Root struct {
 func NewRoot(s *state.State) *Root {
 	r := &Root{s: s}
 	r.themeBtn = components.NewToolButton(themeIcon(), "Light or dark", r.toggleTheme)
-	r.title = components.NewTitleBar(s.App, r.themeBtn)
+	r.title = components.NewMacTitleBar(s.App)
 	r.sidebar = components.NewSidebar(s)
-	r.toolbar = components.NewToolbar(s)
+	r.toolbar = components.NewToolbar(s, r.themeBtn)
 	r.list = components.NewDownloadList(s)
 	r.details = components.NewDetailsPanel(s)
 	r.dialogs = dialogs.NewSet(s)
@@ -84,7 +84,6 @@ func (r *Root) View() giode.Element {
 	)
 	return giode.Stack(giode.Styles{Width: -1, Height: -1, Background: "theme.background"},
 		r.title,
-		giode.Divider(giode.Styles{Color: "theme.border"}),
 		giode.Row(giode.Styles{FlexGrow: 1, Width: -1, Wrap: giode.WrapNoWrap},
 			r.sidebar,
 			giode.Box(giode.Styles{Width: 1, Height: -1, Background: "theme.border"}),

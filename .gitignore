@@ -3,3 +3,4 @@
 *.gdpart
 /godownload
 /godownload.exe
+*.syso

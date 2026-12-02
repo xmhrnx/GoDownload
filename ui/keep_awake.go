@@ -1,12 +1,14 @@
 package ui
 
+import "github.com/xmhrnx/giode/system/power"
+
 // keepAwake stops the computer from idling to sleep while downloads run,
 // and lets it sleep again once they stop.
 func (r *Root) keepAwake() {
 	active := r.s.Totals.Active > 0 || r.s.Totals.Seeding > 0
 	switch {
 	case active && r.release == nil:
-		release, err := r.s.App.KeepAlive("Downloading")
+		release, err := power.KeepAlive(r.s.App, "Downloading")
 		if err == nil {
 			r.release = release
 		}

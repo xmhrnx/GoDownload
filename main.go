@@ -71,7 +71,7 @@ func run() error {
 		Size:        image.Pt(1240, 780),
 		MinSize:     image.Pt(900, 560),
 		Resizable:   true,
-		Frameless:   true,
+		NativeFrame: theme.Frame,
 		Center:      true,
 		Font:        theme.Font,
 		Icon:        assets.Icon,
@@ -113,6 +113,7 @@ func (g *goDownload) start() error {
 	}
 	settings := g.m.Settings()
 	theme.Apply(settings.Theme)
+	applyInstallerOptions(g.app)
 	g.app.SetCloseToTray(settings.CloseToTray)
 
 	g.srv, err = server.Start(server.Config{

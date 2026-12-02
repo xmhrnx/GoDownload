@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/files"
 
 	"github.com/godownload/godownload/ui/state"
 	"github.com/godownload/godownload/ui/theme"
@@ -26,7 +27,7 @@ func NewFolderField(s *state.State, onPick func(string)) *FolderField {
 	f.browse = giode.Button("Browse…", theme.QuietButton).Icon(theme.Icon("folder", 15, "")).OnClick(func() {
 		start := f.in.Text()
 		go func() {
-			dir, err := s.App.PickFolder(context.Background(), giode.FolderOptions{Title: "Save downloads to", Directory: start})
+			dir, err := files.PickFolder(context.Background(), s.App, files.FolderOptions{Title: "Save downloads to", Directory: start})
 			s.App.Post(func() {
 				if errors.Is(err, giode.ErrCanceled) {
 					return
