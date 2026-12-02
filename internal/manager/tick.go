@@ -3,6 +3,7 @@ package manager
 import (
 	"time"
 
+	"github.com/godownload/godownload/internal/bt"
 	"github.com/godownload/godownload/internal/model"
 )
 
@@ -19,8 +20,9 @@ func (m *Manager) loop() {
 		case <-m.ctx.Done():
 			return
 		case at := <-t.C:
+			torrents := m.sampleTorrents(at)
 			m.mu.Lock()
-			anyRunning := m.sampleLocked(at)
+			anyRunning := m.sampleLocked(at, torrents)
 			if minute := at.Hour()*60 + at.Minute(); minute != lastMinute {
 				lastMinute = minute
 				m.runSchedulesLocked(at)
@@ -44,7 +46,7 @@ func (m *Manager) loop() {
 }
 
 // sampleLocked refreshes every running download's stats; it reports whether any runs.
-func (m *Manager) sampleLocked(at time.Time) bool {
+func (m *Manager) sampleLocked(at time.Time, torrents map[*entry]torrentSample) bool {
 	any := false
 	for _, e := range m.entries {
 		if !e.running() {
@@ -57,7 +59,9 @@ func (m *Manager) sampleLocked(at time.Time) bool {
 		case e.hls != nil:
 			m.sampleHLSLocked(e, at)
 		case e.torrent != nil:
-			m.sampleTorrentLocked(e, at)
+			if ts, ok := torrents[e]; ok {
+				m.sampleTorrentLocked(e, at, ts)
+			}
 		}
 		e.stats.ETA = -1
 		if e.stats.DownSpeed > 0 && e.d.Size > 0 {
@@ -106,9 +110,37 @@ func (m *Manager) sampleHLSLocked(e *entry, at time.Time) {
 	}
 }
 
-func (m *Manager) sampleTorrentLocked(e *entry, at time.Time) {
-	h := e.torrent
-	c := h.Counters()
+// torrentSample is what the torrent library reports about one torrent.
+type torrentSample struct {
+	c            bt.Counters
+	done, wanted int64
+	blocks       []float32
+}
+
+// sampleTorrents reads the running torrents' numbers without the manager's
+// lock: the library can be busy for seconds (closing a big torrent), and
+// holding the lock meanwhile would freeze the list.
+func (m *Manager) sampleTorrents(at time.Time) map[*entry]torrentSample {
+	m.mu.Lock()
+	handles := map[*entry]*bt.Handle{}
+	for _, e := range m.entries {
+		if e.running() && e.torrent != nil && e.http == nil && e.hls == nil {
+			handles[e] = e.torrent
+		}
+	}
+	m.mu.Unlock()
+	out := make(map[*entry]torrentSample, len(handles))
+	for e, h := range handles {
+		s := torrentSample{c: h.Counters(), blocks: h.Coarse(120)}
+		s.done, s.wanted = h.Progress()
+		h.SamplePeers(at)
+		out[e] = s
+	}
+	return out
+}
+
+func (m *Manager) sampleTorrentLocked(e *entry, at time.Time, s torrentSample) {
+	c := s.c
 	if c.Uploaded < e.sample.uploadSeen {
 		// A new session (the torrent was reopened): its counters restarted.
 		e.sample.uploadSeen = 0
@@ -117,12 +149,11 @@ func (m *Manager) sampleTorrentLocked(e *entry, at time.Time) {
 	e.sample.uploadSeen = c.Uploaded
 	e.stats.DownSpeed = e.sample.down.Update(c.Downloaded, at)
 	e.stats.UpSpeed = e.sample.up.Update(c.Uploaded, at)
-	h.SamplePeers(at)
 	e.stats.Connections, e.stats.Peers, e.stats.Seeders = c.Peers, c.Peers, c.Seeders
-	if done, wanted := h.Progress(); wanted >= 0 {
-		e.d.Done, e.d.Size = done, wanted
+	if s.wanted >= 0 {
+		e.d.Done, e.d.Size = s.done, s.wanted
 	}
-	e.stats.Blocks = h.Coarse(120)
+	e.stats.Blocks = s.blocks
 	if e.d.Status == model.StatusSeeding && seedLimitReached(e.d) {
 		e.logf("Seeding goal reached")
 		e.stop()

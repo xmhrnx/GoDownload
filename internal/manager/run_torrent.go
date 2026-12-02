@@ -16,32 +16,44 @@ func torrentSource(d model.Download) bt.Source {
 	return bt.Source{InfoHash: d.Torrent.InfoHash}
 }
 
-// openTorrentLocked opens e's torrent in the engine if it isn't open.
-func (m *Manager) openTorrentLocked(e *entry) (*bt.Handle, error) {
+// openTorrent opens e's torrent in the engine if it isn't open. Opening can
+// wait on the torrent library (for a torrent still closing after a pause), so
+// it runs without the manager's lock, which the UI needs to stay responsive.
+// Called without m.mu held.
+func (m *Manager) openTorrent(e *entry) (*bt.Handle, error) {
+	m.mu.Lock()
 	if e.torrent != nil {
-		return e.torrent, nil
+		h := e.torrent
+		m.mu.Unlock()
+		return h, nil
 	}
 	eng, err := m.torrentEngine()
+	src, dir := torrentSource(e.d), e.d.Dir
+	m.mu.Unlock()
 	if err != nil {
 		return nil, err
 	}
-	h, err := eng.Open(torrentSource(e.d), e.d.Dir)
+	h, err := eng.Open(src, dir)
 	if err != nil {
 		return nil, err
 	}
-	e.torrent = h
-	return h, nil
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if e.torrent == nil {
+		e.torrent = h
+	}
+	return e.torrent, nil
 }
 
 func (m *Manager) runTorrent(ctx context.Context, e *entry) error {
-	m.mu.Lock()
-	h, err := m.openTorrentLocked(e)
-	verify := e.verify
-	e.verify = false
-	m.mu.Unlock()
+	h, err := m.openTorrent(e)
 	if err != nil {
 		return err
 	}
+	m.mu.Lock()
+	verify := e.verify
+	e.verify = false
+	m.mu.Unlock()
 	defer func() {
 		m.mu.Lock()
 		if e.streams == 0 {
@@ -55,8 +67,10 @@ func (m *Manager) runTorrent(ctx context.Context, e *entry) error {
 	if err := h.WaitInfo(ctx); err != nil {
 		return err
 	}
+	// Read from the library before taking the lock: it can be busy.
+	files, name := h.Files(), h.Name()
 	m.mu.Lock()
-	m.adoptMetaLocked(e, h)
+	m.adoptMetaLocked(e, files, name)
 	opts := *e.d.Torrent
 	m.mu.Unlock()
 
@@ -117,10 +131,9 @@ func waitIncomplete(ctx context.Context, h *bt.Handle) error {
 }
 
 // adoptMetaLocked fills in what the metadata tells: name, size, category, files.
-func (m *Manager) adoptMetaLocked(e *entry, h *bt.Handle) {
-	files := h.Files()
+func (m *Manager) adoptMetaLocked(e *entry, files []model.TorrentFile, name string) {
 	if e.d.Name == "" || e.d.Name == e.d.Torrent.InfoHash {
-		e.d.Name = h.Name()
+		e.d.Name = name
 	}
 	if len(e.d.Torrent.Files) != len(files) {
 		e.d.Torrent.Files = make([]model.FilePriority, len(files))

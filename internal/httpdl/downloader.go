@@ -273,7 +273,9 @@ func (d *Downloader) runSegmented(ctx context.Context) error {
 // spawnLocked opens connections while there is work and room for them.
 // Called with d.mu held.
 func (d *Downloader) spawnLocked() {
-	if d.runCtx == nil {
+	// Once the run is stopping (a pause), no connection may start: each one
+	// that ends would otherwise start another, and the run never finishes.
+	if d.runCtx == nil || d.runCtx.Err() != nil {
 		return
 	}
 	for d.live < d.maxConns && d.hasWork() {

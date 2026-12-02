@@ -125,11 +125,17 @@ func (h *Handle) SetSeed(on bool) {
 // SetUploadLimit caps this torrent's upload rate; 0 removes the cap.
 func (h *Handle) SetUploadLimit(bytesPerSec int64) { h.store.limiter.Set(bytesPerSec) }
 
-// Close stops the torrent. Its data and piece records stay, so opening it
-// again resumes without rechecking.
+// Close stops the torrent and returns at once; it finishes closing in the
+// background. Its data and piece records stay, so opening it again resumes
+// without rechecking.
 func (h *Handle) Close() {
-	h.e.forget(h)
-	h.t.Drop()
+	h.e.drop(h)
+}
+
+// CloseWait stops the torrent and waits until its files are released, as
+// deleting them needs.
+func (h *Handle) CloseWait() {
+	<-h.e.drop(h)
 }
 
 // Progress is the bytes done and wanted across the files not skipped.

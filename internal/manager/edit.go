@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/godownload/godownload/internal/bt"
 	"github.com/godownload/godownload/internal/fileutil"
 	"github.com/godownload/godownload/internal/httpdl"
 	"github.com/godownload/godownload/internal/model"
@@ -38,7 +39,7 @@ func (m *Manager) Remove(deleteFiles bool, ids ...string) error {
 	var errs []error
 	for _, e := range gone {
 		if e.torrent != nil {
-			e.torrent.Close()
+			e.torrent.CloseWait() // its files must be released before deleting them
 		}
 		if e.http != nil {
 			errs = append(errs, e.http.Close())
@@ -47,6 +48,14 @@ func (m *Manager) Remove(deleteFiles bool, ids ...string) error {
 			errs = append(errs, err)
 		}
 		if deleteFiles {
+			if e.d.Torrent != nil {
+				m.mu.Lock()
+				eng := m.engine
+				m.mu.Unlock()
+				if eng != nil {
+					eng.WaitClosed(e.d.Torrent.InfoHash) // a paused torrent may still be closing
+				}
+			}
 			errs = append(errs, deleteDownloadFiles(e.d))
 		}
 	}
@@ -99,14 +108,13 @@ func (m *Manager) SetConnections(id string, n int) error {
 // off stops a seeding torrent and sends nothing more to peers (also while it
 // downloads); on starts a finished torrent seeding again.
 func (m *Manager) SetSeed(id string, on bool) error {
-	return m.edit(id, func(e *entry) {
+	var h *bt.Handle
+	err := m.edit(id, func(e *entry) {
 		if e.d.Torrent == nil {
 			return
 		}
 		e.d.Torrent.Seed = on
-		if e.torrent != nil {
-			e.torrent.SetSeed(on)
-		}
+		h = e.torrent
 		switch {
 		case !on && e.d.Status == model.StatusSeeding:
 			e.logf("Seeding stopped")
@@ -117,6 +125,11 @@ func (m *Manager) SetSeed(id string, on bool) error {
 			e.d.Status = model.StatusQueued
 		}
 	})
+	// Outside the manager's lock: the library may be busy for a moment.
+	if h != nil {
+		h.SetSeed(on)
+	}
+	return err
 }
 
 // SetUploadLimit caps a torrent's upload speed; 0 removes the cap.

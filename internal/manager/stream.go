@@ -168,8 +168,8 @@ func (s *httpStream) Close() error {
 
 func (m *Manager) torrentMedia(ctx context.Context, e *entry, file int) (Media, error) {
 	m.acquireStream(e)
+	h, err := m.openTorrent(e)
 	m.mu.Lock()
-	h, err := m.openTorrentLocked(e)
 	running := e.running()
 	window := int64(max(m.settings.StreamBufferMB, 4)) << 20
 	m.mu.Unlock()
@@ -241,9 +241,7 @@ func (m *Manager) StreamFiles(ctx context.Context, id string) ([]model.TorrentFi
 	m.mu.Unlock()
 	m.acquireStream(e)
 	defer m.releaseStream(e)
-	m.mu.Lock()
-	h, err := m.openTorrentLocked(e)
-	m.mu.Unlock()
+	h, err := m.openTorrent(e)
 	if err != nil {
 		return nil, err
 	}

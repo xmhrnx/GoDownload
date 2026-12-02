@@ -36,7 +36,7 @@ func newManager(t *testing.T) (*Manager, chan Event) {
 
 func waitStatus(t *testing.T, m *Manager, id string, want model.Status) model.Item {
 	t.Helper()
-	deadline := time.Now().Add(20 * time.Second)
+	deadline := time.Now().Add(40 * time.Second)
 	for time.Now().Before(deadline) {
 		it, _, err := m.Detail(id)
 		if err != nil {
@@ -195,4 +195,48 @@ func TestParseChecksum(t *testing.T) {
 	if _, err := ParseChecksum("crc:zz"); err == nil {
 		t.Fatal("accepted a bad checksum")
 	}
+}
+
+// Pausing must show as paused straight away and resuming must continue,
+// several times over, as the row's Pause/Resume button does.
+func TestPauseResumeCycles(t *testing.T) {
+	data := make([]byte, 64<<20)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.ServeContent(slowWriter{w}, r, "v.mkv", time.Unix(0, 0), bytes.NewReader(data))
+	}))
+	defer srv.Close()
+	m, _ := newManager(t)
+	id, err := m.Add(AddRequest{Kind: model.KindHTTP, URL: srv.URL + "/v.mkv", Name: "v.mkv", Size: int64(len(data)), Resumable: true, Connections: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for round := range 3 {
+		waitStatus(t, m, id, model.StatusDownloading)
+		m.Pause(id)
+		start := time.Now()
+		waitStatus(t, m, id, model.StatusPaused)
+		if d := time.Since(start); d > 2*time.Second {
+			t.Fatalf("round %d: pausing took %v", round, d)
+		}
+		m.Resume(id)
+	}
+	waitStatus(t, m, id, model.StatusCompleted)
+}
+
+// slowWriter paces a response so a download is still running when paused.
+type slowWriter struct{ http.ResponseWriter }
+
+func (w slowWriter) Write(p []byte) (int, error) {
+	n := 0
+	for len(p) > 0 {
+		c := min(len(p), 32<<10)
+		time.Sleep(20 * time.Millisecond)
+		k, err := w.ResponseWriter.Write(p[:c])
+		n += k
+		if err != nil {
+			return n, err
+		}
+		p = p[c:]
+	}
+	return n, nil
 }

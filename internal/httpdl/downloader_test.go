@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -19,7 +20,7 @@ import (
 type testServer struct {
 	data      []byte
 	ranges    bool
-	delay     time.Duration
+	delay     atomic.Int64 // nanoseconds; changed while requests run
 	status    atomic.Int32
 	requests  atomic.Int32
 	bytesSent atomic.Int64
@@ -48,8 +49,8 @@ func (c *countingWriter) Write(p []byte) (int, error) {
 	total := 0
 	for len(p) > 0 {
 		n := min(len(p), 16<<10)
-		if c.s.delay > 0 {
-			time.Sleep(c.s.delay)
+		if d := time.Duration(c.s.delay.Load()); d > 0 {
+			time.Sleep(d)
 		}
 		w, err := c.ResponseWriter.Write(p[:n])
 		total += w
@@ -113,7 +114,8 @@ func TestSegmentedDownload(t *testing.T) {
 }
 
 func TestPauseAndResume(t *testing.T) {
-	s := &testServer{data: randomData(4 << 20), ranges: true, delay: 2 * time.Millisecond}
+	s := &testServer{data: randomData(4 << 20), ranges: true}
+	s.delay.Store(int64(2 * time.Millisecond))
 	d, path := newTest(t, s)
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() {
@@ -129,7 +131,7 @@ func TestPauseAndResume(t *testing.T) {
 		t.Fatalf("Run = %v, want cancelled", err)
 	}
 	sentBefore := s.bytesSent.Load()
-	s.delay = 0
+	s.delay.Store(0)
 
 	// A fresh downloader, as after a restart, continues from the saved state.
 	d2 := New(d.cfg)
@@ -193,7 +195,8 @@ func TestExpiredLink(t *testing.T) {
 }
 
 func TestSeekWhileDownloading(t *testing.T) {
-	s := &testServer{data: randomData(16 << 20), ranges: true, delay: 3 * time.Millisecond}
+	s := &testServer{data: randomData(16 << 20), ranges: true}
+	s.delay.Store(int64(3 * time.Millisecond))
 	d, _ := newTest(t, s)
 	d.SetConnections(2)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -220,5 +223,37 @@ func TestSeekWhileDownloading(t *testing.T) {
 	}
 	if done, size := d.Progress(); done > size/2 {
 		t.Fatalf("seek waited for %d of %d bytes: not prioritized", done, size)
+	}
+}
+
+// A pause must end the run promptly and leave no connections behind, however
+// many connections are open and wherever they are.
+func TestPauseStopsPromptly(t *testing.T) {
+	s := &testServer{data: randomData(64 << 20), ranges: true}
+	s.delay.Store(int64(20 * time.Millisecond))
+	d, _ := newTest(t, s)
+	d.SetConnections(16)
+	before := runtime.NumGoroutine()
+	for round := range 5 {
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan error, 1)
+		go func() { done <- d.Run(ctx) }()
+		time.Sleep(300 * time.Millisecond)
+		cancel()
+		select {
+		case err := <-done:
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("round %d: Run = %v, want cancelled", round, err)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatalf("round %d: Run didn't return after pausing (%d goroutines)", round, runtime.NumGoroutine())
+		}
+		if n := d.Connections(); n != 0 {
+			t.Fatalf("round %d: %d connections still open after pausing", round, n)
+		}
+	}
+	time.Sleep(200 * time.Millisecond)
+	if after := runtime.NumGoroutine(); after > before+20 {
+		t.Fatalf("goroutines grew from %d to %d across pauses", before, after)
 	}
 }

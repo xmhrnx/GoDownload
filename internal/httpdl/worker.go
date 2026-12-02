@@ -42,6 +42,9 @@ func (d *Downloader) worker(ctx context.Context) {
 func (d *Downloader) work(ctx context.Context) error {
 	fails := 0
 	for {
+		if ctx.Err() != nil {
+			return nil // paused or stopped
+		}
 		d.mu.Lock()
 		seg := d.claim()
 		d.mu.Unlock()

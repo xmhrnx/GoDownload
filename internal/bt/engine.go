@@ -40,6 +40,8 @@ type Engine struct {
 
 	mu      sync.Mutex
 	handles map[metainfo.Hash]*Handle
+	// dropping holds torrents being closed; each channel closes when done.
+	dropping map[metainfo.Hash]chan struct{}
 }
 
 // NewEngine starts the client and listens for peers.
@@ -80,7 +82,8 @@ func NewEngine(cfg Config) (*Engine, error) {
 		pc.Close()
 		return nil, fmt.Errorf("starting torrent client: %w", err)
 	}
-	return &Engine{cfg: cfg, cl: cl, pc: pc, handles: map[metainfo.Hash]*Handle{}}, nil
+	return &Engine{cfg: cfg, cl: cl, pc: pc, handles: map[metainfo.Hash]*Handle{},
+		dropping: map[metainfo.Hash]chan struct{}{}}, nil
 }
 
 // Close stops every torrent and the client.
@@ -103,6 +106,17 @@ func (e *Engine) Open(src Source, dir string) (*Handle, error) {
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	// Reopening right after a pause: wait until the old torrent is gone, or
+	// the library would hand back the one being closed.
+	for {
+		done, ok := e.dropping[spec.InfoHash]
+		if !ok {
+			break
+		}
+		e.mu.Unlock()
+		<-done
+		e.mu.Lock()
+	}
 	if h, ok := e.handles[spec.InfoHash]; ok {
 		return h, nil
 	}
@@ -138,10 +152,30 @@ func (e *Engine) Open(src Source, dir string) (*Handle, error) {
 	return h, nil
 }
 
-func (e *Engine) forget(h *Handle) {
+// drop closes h's torrent in the background and returns a channel closed
+// when it's gone. Closing waits for the torrent's files to be flushed and
+// holds the library's lock meanwhile, which takes seconds on big torrents,
+// so callers mustn't wait for it unless they need the files released.
+func (e *Engine) drop(h *Handle) <-chan struct{} {
+	ih := h.t.InfoHash()
 	e.mu.Lock()
-	delete(e.handles, h.t.InfoHash())
-	e.mu.Unlock()
+	defer e.mu.Unlock()
+	if done, ok := e.dropping[ih]; ok {
+		return done
+	}
+	if e.handles[ih] == h {
+		delete(e.handles, ih)
+	}
+	done := make(chan struct{})
+	e.dropping[ih] = done
+	go func() {
+		h.t.Drop()
+		e.mu.Lock()
+		delete(e.dropping, ih)
+		e.mu.Unlock()
+		close(done)
+	}()
+	return done
 }
 
 func (e *Engine) torrentFile(ih metainfo.Hash) string {
@@ -201,6 +235,21 @@ func (s sharedCompletion) Persistent() bool {
 }
 
 var _ storage.PieceCompletionCheckpointer = sharedCompletion{}
+
+// WaitClosed waits until the torrent with this info hash has finished
+// closing, if it is closing.
+func (e *Engine) WaitClosed(infoHash string) {
+	var ih metainfo.Hash
+	if err := ih.FromHexString(infoHash); err != nil {
+		return
+	}
+	e.mu.Lock()
+	done, ok := e.dropping[ih]
+	e.mu.Unlock()
+	if ok {
+		<-done
+	}
+}
 
 // WaitInfo waits for the torrent's metadata (instant for .torrent files).
 func (h *Handle) WaitInfo(ctx context.Context) error {
