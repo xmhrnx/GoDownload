@@ -17,7 +17,7 @@ func (r *Root) setupTray() {
 	if giode.IsPlatform(giode.PlatformMacOS) {
 		tray.SetTemplateIcon(assets.Tray) // tinted by macOS to suit the menu bar
 	} else {
-		tray.SetIcon(assets.Icon)
+		tray.SetIcon(assets.TrayColor)
 	}
 	// Set once: every tray change rebuilds the whole menu, which closes it
 	// under the pointer if it happens while the menu is open.
