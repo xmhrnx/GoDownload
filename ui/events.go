@@ -1,8 +1,8 @@
 package ui
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/notification"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/notification"
 
 	"github.com/godownload/godownload/internal/manager"
 )

@@ -3,7 +3,7 @@
 package theme
 
 import (
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"github.com/godownload/godownload/internal/model"
 )

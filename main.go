@@ -14,7 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"github.com/godownload/godownload/assets"
 	"github.com/godownload/godownload/internal/agentapi"

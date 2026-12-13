@@ -3,7 +3,7 @@ package theme
 import (
 	_ "embed"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // Font is the UI typeface (Inter, SIL Open Font License; see fonts/OFL.txt).

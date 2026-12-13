@@ -1,6 +1,6 @@
 package theme
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // Frame styles the system's own window frame to match the app: its title bar
 // in the sidebar's color, light or dark with the app's theme. Windows 11

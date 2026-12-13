@@ -3,7 +3,7 @@ package components
 import (
 	"strconv"
 
-	"github.com/xmhrnx/giode/ui/styles/properties"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 )
 
 func giodeWidth(dp int) properties.Width { return properties.Width(dp) }

@@ -1,6 +1,6 @@
 package ui
 
-import "github.com/xmhrnx/giode/system/power"
+import "github.com/xmhrnx/giode/v2/system/power"
 
 // keepAwake stops the computer from idling to sleep while downloads run,
 // and lets it sleep again once they stop.

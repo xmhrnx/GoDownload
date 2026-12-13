@@ -1,0 +1,35 @@
+package components
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/internal/format"
+	"github.com/godownload/godownload/internal/model"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// DetailsConnections shows what each HTTP connection is fetching.
+func DetailsConnections(it model.Item) giode.Element {
+	if len(it.Segments) == 0 {
+		return <text props={"No open connections."} style={theme.Muted(theme.SizeBody)} />
+	}
+	kids := []giode.Element{}
+	for i, s := range it.Segments {
+		frac := 0.0
+		if s.End > s.Start {
+			frac = float64(s.Pos-s.Start) / float64(s.End-s.Start)
+		}
+		kids = append(kids, <row style={{Gap: 12, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
+			                    <text props={fmt.Sprintf("#%d", i+1)} style={{FontSize: theme.SizeSmall, Color: "theme.muted", Width: 30}} />
+			                    <box style={{FlexGrow: 1}}>
+				                    {ProgressBar(frac, nil, "theme.accent", 6)}
+			                    </box>
+			                    <text props={fmt.Sprintf("%s – %s", format.Bytes(s.Pos), format.Bytes(s.End))} style={{FontSize: theme.SizeSmall, Color: "theme.text", Width: 170, TextAlign: giode.TextAlignEnd}} />
+		                    </row>)
+	}
+	return <stack style={{Gap: 10, Width: -1}}>
+		       {...kids}
+	       </stack>
+}

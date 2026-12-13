@@ -1,0 +1,45 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// DialogFrame lays out a dialog: an icon and title, the body, and the
+// buttons right-aligned at the bottom.
+func DialogFrame(icon, title, subtitle string, body giode.Element, buttons ...giode.Element) giode.Element {
+	head := []giode.Element{
+		<box style={{Width: 36, Height: 36, BorderRadius: 10, Background: theme.Selected,
+			Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+			{theme.Icon(icon, 18, "theme.primary")}
+		</box>,
+	}
+	titles := []giode.Element{<text props={title} style={theme.Strong(17)} />}
+	if subtitle != "" {
+		titles = append(titles, <text props={subtitle} style={theme.Muted(theme.SizeSmall)} />)
+	}
+	head = append(head, <stack style={{Gap: 2, FlexGrow: 1}}>
+		                    {...titles}
+	                    </stack>)
+	foot := append([]giode.Element{<box style={{FlexGrow: 1}} />}, buttons...)
+	return <stack style={{Gap: 18, Width: -1}}>
+		       <row style={{Gap: 12, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
+			       {...head}
+		       </row>
+		       {body}
+		       <row style={{Gap: 8, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
+			       {...foot}
+		       </row>
+	       </stack>
+}
+
+// DialogStyles is the panel look shared by every dialog, width in dp.
+func DialogStyles(width int) giode.Styles {
+	return giode.Styles{
+		Background: "theme.surface", BorderRadius: 16, Width: giodeWidth(width),
+		BorderWidth: 1, BorderColor: "theme.border",
+		BoxShadow: giode.BoxShadow{Y: 18, Blur: 48, Color: "#00000070"},
+		Padding:   giode.UniformInset(22),
+	}
+}

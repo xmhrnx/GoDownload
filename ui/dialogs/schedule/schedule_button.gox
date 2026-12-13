@@ -1,0 +1,41 @@
+package schedule
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/internal/format"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+func (d *SchedulerDialog) scheduleButton(id string) giode.Element {
+	return giode.Keyed("schedule-btn", id, func() *giode.PressableElement {
+		return giode.Pressable(func(p giode.PressState) giode.Element {
+			i := d.index(id)
+			if i < 0 {
+				return <box />
+			}
+			s := d.list[i]
+			bg := giode.Color("transparent")
+			if i == d.current {
+				bg = theme.Selected
+			} else if p.Hovered {
+				bg = theme.Raised
+			}
+			when := format.Minutes(s.Start)
+			if s.Stop >= 0 {
+				when += " – " + format.Minutes(s.Stop)
+			}
+			if !s.Enabled {
+				when += " · off"
+			}
+			return <stack style={{Gap: 2, Width: -1, Padding: giode.SymmetricInset(12, 8), Background: bg, BorderRadius: 8}}>
+				       <text props={s.Name} style={theme.Ellipsis(theme.Strong(theme.SizeBody))} />
+				       <text props={when} style={theme.Muted(theme.SizeSmall)} />
+			       </stack>
+		}).OnClick(func(giode.ClickEvent) {
+			if i := d.index(id); i >= 0 {
+				d.selectSchedule(i)
+			}
+		})
+	})
+}

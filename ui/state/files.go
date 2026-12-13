@@ -5,10 +5,11 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/open"
+
 	"github.com/godownload/godownload/internal/categorize"
 	"github.com/godownload/godownload/internal/fileutil"
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/open"
 )
 
 // Notify shows a toast for an error, if there is one.

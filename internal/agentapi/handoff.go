@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/xmhrnx/giode/services/mcp"
+	"github.com/xmhrnx/giode/v2/services/mcp"
 
 	"github.com/godownload/godownload/internal/manager"
 )

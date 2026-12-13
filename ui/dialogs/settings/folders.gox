@@ -1,0 +1,74 @@
+package settings
+
+import (
+	"path/filepath"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/internal/model"
+	"github.com/godownload/godownload/ui/components"
+	"github.com/godownload/godownload/ui/state"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// folderSettings: the downloads folder and each category's folder.
+type folderSettings struct {
+	base *components.FolderField
+	cats map[model.Category]*components.FolderField
+}
+
+func newFolderSettings(s *state.State) *folderSettings {
+	f := &folderSettings{base: components.NewFolderField(s, nil), cats: map[model.Category]*components.FolderField{}}
+	for _, c := range model.Categories {
+		f.cats[c] = components.NewFolderField(s, nil)
+	}
+	return f
+}
+
+func (f *folderSettings) Title() string { return "Folders" }
+func (f *folderSettings) Icon() string  { return "folder" }
+
+func (f *folderSettings) Load(st model.Settings) {
+	f.base.SetPath(st.BaseDir)
+	for c, field := range f.cats {
+		p := st.CategoryDirs[c]
+		if p == "" {
+			p = filepath.Join(st.BaseDir, c.Title())
+		}
+		field.SetPath(p)
+	}
+}
+
+func (f *folderSettings) Apply(st *model.Settings) error {
+	st.BaseDir = f.base.Path()
+	st.CategoryDirs = map[model.Category]string{}
+	for c, field := range f.cats {
+		// Only remember folders that differ from the default, so moving the
+		// base folder moves the category folders with it.
+		if p := field.Path(); p != "" && p != filepath.Join(st.BaseDir, c.Title()) {
+			st.CategoryDirs[c] = p
+		}
+	}
+	return nil
+}
+
+func (f *folderSettings) View() giode.Element {
+	kids := []giode.Element{
+		components.Labeled("Downloads folder", f.base),
+		<text props={"Each kind of file gets its own folder inside it:"} style={theme.Muted(theme.SizeSmall)} />,
+	}
+	for _, c := range model.Categories {
+		kids = append(kids, <row style={{Gap: 10, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
+			                    <row style={{Gap: 8, Align: giode.AlignCenter, Width: 120, Wrap: giode.WrapNoWrap}}>
+				                    {theme.Icon(theme.CategoryIcon(c), 15, theme.CategoryColor(c))}
+				                    <text props={c.Title()} style={{FontSize: theme.SizeBody, Color: "theme.text"}} />
+			                    </row>
+			                    <box style={{FlexGrow: 1}}>
+				                    {f.cats[c]}
+			                    </box>
+		                    </row>)
+	}
+	return <stack style={{Gap: 10, Width: -1}}>
+		       {...kids}
+	       </stack>
+}

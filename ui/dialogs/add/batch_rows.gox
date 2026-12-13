@@ -1,0 +1,31 @@
+package add
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/internal/categorize"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+func (d *BatchDialog) rows() giode.Element {
+	var kids []giode.Element
+	for i, it := range d.items {
+		if !d.shown(i) {
+			continue
+		}
+		name := it.Name()
+		cat := categorize.ByName(name, "")
+		kids = append(kids, <row style={{Gap: 10, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap,
+			                    Padding: giode.SymmetricInset(4, 4)}}>
+			                    {d.checks[i]}
+			                    {theme.Icon(theme.CategoryIcon(cat), 15, theme.CategoryColor(cat))}
+			                    <stack style={{FlexGrow: 1, Gap: 1}}>
+				                    <text props={name} style={theme.Ellipsis(giode.Styles{FontSize: theme.SizeBody, Color: "theme.text"})} />
+				                    <text props={linkPlace(it.URL)} style={theme.Ellipsis(theme.Muted(theme.SizeCaption))} />
+			                    </stack>
+		                    </row>)
+	}
+	return <stack style={{Width: -1}}>
+		       {...kids}
+	       </stack>
+}

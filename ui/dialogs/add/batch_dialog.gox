@@ -1,0 +1,83 @@
+package add
+
+import (
+	"fmt"
+	"net/url"
+	"path"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/ui/components"
+	"github.com/godownload/godownload/ui/state"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// BatchDialog picks which of many links to download, for "download all
+// links on this page" from the browser.
+type BatchDialog struct {
+	s      *state.State
+	open   bool
+	dlg    *giode.DialogElement
+	items  []Incoming
+	checks []*giode.CheckboxElement
+	filter *giode.InputElement
+	scroll *giode.ScrollElement
+	title  string
+	cancel *giode.ButtonElement
+	all    *giode.ButtonElement
+	none   *giode.ButtonElement
+	add    *giode.ButtonElement
+}
+
+// NewBatchDialog creates the dialog.
+func NewBatchDialog(s *state.State) *BatchDialog {
+	d := &BatchDialog{s: s}
+	st := theme.Field
+	st.Padding = giode.SymmetricInset(10, 7)
+	d.filter = giode.Input.Text("Filter: zip mp4 pdf…", st).OnChange(func(string) {})
+	d.scroll = giode.Scroll(d.rows, giode.Styles{ScrollBar: giode.ScrollBar{AutoHide: true, Width: 5}})
+	link := giode.Styles{Color: "theme.primary", FontSize: theme.SizeSmall, Padding: giode.SymmetricInset(6, 2)}
+	d.all = <button props={"Select shown"} style={link} />.Variant(giode.VariantGhost).OnClick(func() { d.setShown(true) })
+	d.none = <button props={"Clear"} style={link} />.Variant(giode.VariantGhost).OnClick(func() { d.setShown(false) })
+	d.cancel = <button props={"Cancel"} style={theme.QuietButton} />.OnClick(func() { d.open = false })
+	d.add = <button props={"Download selected"} style={theme.PrimaryButton} />.OnClick(d.submit)
+	d.dlg = giode.Dialog(&d.open, d.content, components.DialogStyles(640)).Top(60)
+	return d
+}
+
+// Open shows links from a page titled title.
+
+func (d *BatchDialog) content() giode.Element {
+	selected := 0
+	for i, cb := range d.checks {
+		if cb.Checked() && d.shown(i) {
+			selected++
+		}
+	}
+	body := <stack style={{Gap: 10, Width: -1}}>
+		        <row style={{Gap: 8, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
+			        <box style={{FlexGrow: 1}}>
+				        {d.filter}
+			        </box>
+			        {d.all}
+			        {d.none}
+		        </row>
+		        <box style={{Width: -1, Height: 340}}>
+			        {d.scroll}
+		        </box>
+		        <text props={fmt.Sprintf("%d selected · files go to their category folders", selected)} style={theme.Muted(theme.SizeSmall)} />
+	        </stack>
+	return components.DialogFrame("list-check", "Download links", d.title, body, d.cancel, d.add)
+}
+
+// linkPlace is where a link points: its host and folder.
+func linkPlace(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return raw
+	}
+	return u.Host + path.Dir(u.Path)
+}
+
+// Layout draws the dialog while open.
+func (d *BatchDialog) Layout(gtx giode.Context) giode.Dimensions { return d.dlg.Layout(gtx) }
