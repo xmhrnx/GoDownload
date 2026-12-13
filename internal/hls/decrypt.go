@@ -28,5 +28,10 @@ func decrypt(data, key []byte, k *Key, seq int64) ([]byte, error) {
 	if pad == 0 || pad > aes.BlockSize || pad > len(out) {
 		return nil, errors.New("bad padding: wrong key?")
 	}
+	for _, b := range out[len(out)-pad:] {
+		if int(b) != pad {
+			return nil, errors.New("bad padding: wrong key?")
+		}
+	}
 	return out[:len(out)-pad], nil
 }

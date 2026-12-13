@@ -126,36 +126,6 @@ func (m *Manager) Close() error {
 	return err
 }
 
-// Settings returns the current settings.
-func (m *Manager) Settings() model.Settings {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.settings
-}
-
-// UpdateSettings saves new settings and applies what can change while running.
-// Torrent network settings apply after a restart.
-func (m *Manager) UpdateSettings(s model.Settings) error {
-	m.mu.Lock()
-	old := m.settings
-	m.settings = s
-	m.down.Set(s.DownloadLimit)
-	m.up.Set(s.UploadLimit)
-	if s.Proxy != old.Proxy {
-		client, err := httpdl.NewClient(s.Proxy)
-		if err != nil {
-			m.settings = old
-			m.mu.Unlock()
-			return err
-		}
-		m.client = client
-	}
-	m.scheduleLocked()
-	m.mu.Unlock()
-	m.changed()
-	return m.store.SaveSettings(s)
-}
-
 // torrentEngine starts the torrent client the first time a torrent needs it,
 // so a list without torrents never pays for one.
 func (m *Manager) torrentEngine() (*bt.Engine, error) {
@@ -200,8 +170,9 @@ func (m *Manager) saveLocked() error {
 		list = append(list, e.d)
 	}
 	slices.SortFunc(list, func(a, b model.Download) int { return a.AddedAt.Compare(b.AddedAt) })
-	m.dirty = false
-	return m.store.SaveDownloads(list)
+	err := m.store.SaveDownloads(list)
+	m.dirty = err != nil
+	return err
 }
 
 func (m *Manager) get(id string) (*entry, error) {

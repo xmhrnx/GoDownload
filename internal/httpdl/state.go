@@ -19,7 +19,7 @@ type resumeState struct {
 // A changed ETag or date means the bytes may differ, so the old blocks can't
 // be mixed with new ones.
 func (s *resumeState) matches(info Info) bool {
-	if s.blocks == nil || s.Size != info.Size {
+	if s.blocks == nil || s.blocks.Size != s.Size || s.Size != info.Size {
 		return false
 	}
 	if s.ETag != "" && info.ETag != "" && s.ETag != info.ETag {

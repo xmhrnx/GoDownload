@@ -3,6 +3,7 @@ package hls
 
 import (
 	"bufio"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -73,7 +74,11 @@ func parse(r io.Reader, base *url.URL) (*Playlist, []Variant, error) {
 			}
 			pending = &v
 		case strings.HasPrefix(line, "#EXT-X-MEDIA-SEQUENCE:"):
-			seq, _ = strconv.ParseInt(line[len("#EXT-X-MEDIA-SEQUENCE:"):], 10, 64)
+			var err error
+			seq, err = strconv.ParseInt(line[len("#EXT-X-MEDIA-SEQUENCE:"):], 10, 64)
+			if err != nil || seq < 0 {
+				return nil, nil, errors.New("invalid HLS media sequence")
+			}
 		case strings.HasPrefix(line, "#EXTINF:"):
 			v := strings.TrimSuffix(strings.SplitN(line[len("#EXTINF:"):], ",", 2)[0], ",")
 			dur, _ = strconv.ParseFloat(v, 64)
@@ -121,6 +126,9 @@ func parseKey(a map[string]string, base *url.URL) (*Key, error) {
 	default:
 		return nil, fmt.Errorf("%s encryption isn't supported (DRM-protected streams can't be downloaded)", a["METHOD"])
 	}
+	if strings.TrimSpace(a["URI"]) == "" {
+		return nil, errors.New("missing AES-128 key URI")
+	}
 	u, err := resolve(base, a["URI"])
 	if err != nil {
 		return nil, err
@@ -128,13 +136,14 @@ func parseKey(a map[string]string, base *url.URL) (*Key, error) {
 	k := &Key{Method: "AES-128", URL: u}
 	if iv := a["IV"]; iv != "" {
 		iv = strings.TrimPrefix(strings.TrimPrefix(iv, "0x"), "0X")
-		b := make([]byte, 16)
-		for i := 0; i < 16 && 2*i+2 <= len(iv); i++ {
-			v, err := strconv.ParseUint(iv[2*i:2*i+2], 16, 8)
-			if err != nil {
-				return nil, fmt.Errorf("bad IV")
-			}
-			b[i] = byte(v)
+		// An explicit IV is a big-endian 128-bit integer. Short forms
+		// omit leading zeroes, including an optional leading half-byte.
+		if len(iv) == 0 || len(iv) > 32 {
+			return nil, errors.New("invalid AES-128 IV length")
+		}
+		b, err := hex.DecodeString(strings.Repeat("0", 32-len(iv)) + iv)
+		if err != nil {
+			return nil, fmt.Errorf("invalid AES-128 IV: %w", err)
 		}
 		k.IV = b
 	}

@@ -62,6 +62,9 @@ func (e *Engine) spec(src Source) (*torrent.TorrentSpec, error) {
 
 // withSavedInfo fills in the metadata saved by an earlier session.
 func (e *Engine) withSavedInfo(spec *torrent.TorrentSpec) *torrent.TorrentSpec {
+	if e.cfg.DataDir == "" {
+		return spec // HashOf has no persistent storage.
+	}
 	data, err := os.ReadFile(e.torrentFile(spec.InfoHash))
 	if err != nil {
 		return spec
@@ -71,7 +74,7 @@ func (e *Engine) withSavedInfo(spec *torrent.TorrentSpec) *torrent.TorrentSpec {
 		return spec
 	}
 	saved, err := torrent.TorrentSpecFromMetaInfoErr(mi)
-	if err != nil {
+	if err != nil || saved.InfoHash != spec.InfoHash {
 		return spec
 	}
 	saved.Trackers = append(saved.Trackers, spec.Trackers...)

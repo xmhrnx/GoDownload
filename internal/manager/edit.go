@@ -2,6 +2,7 @@ package manager
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 
@@ -73,10 +74,12 @@ func deleteDownloadFiles(d model.Download) error {
 	if d.Name == "" || d.Dir == "" {
 		return nil
 	}
-	path := filepath.Join(d.Dir, d.Name)
-	if filepath.Clean(path) == filepath.Clean(d.Dir) {
-		return nil // never the whole folder
+	// Names can come from torrent metadata or a restored download list.
+	// Only remove a single child of the chosen destination.
+	if !filepath.IsLocal(d.Name) || d.Name == "." || filepath.Base(d.Name) != d.Name {
+		return fmt.Errorf("refusing to remove invalid download name %q", d.Name)
 	}
+	path := filepath.Join(d.Dir, d.Name)
 	var errs []error
 	for _, p := range []string{path, path + fileutil.PartSuffix} {
 		if err := os.RemoveAll(p); err != nil {

@@ -6,15 +6,11 @@ package httpdl
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"os"
-	"path/filepath"
 	"sync"
 	"sync/atomic"
-	"time"
 
-	"github.com/godownload/godownload/internal/fileutil"
 	"github.com/godownload/godownload/internal/ratelimit"
 )
 
@@ -177,188 +173,9 @@ func (d *Downloader) Run(ctx context.Context) error {
 	}
 	if err != nil {
 		d.saveState()
-		d.Close()
-		return err
+		return errors.Join(err, d.Close())
 	}
 	return d.finish()
-}
-
-// prepare loads resume data, checks the server's file is the same one, and
-// opens the file on disk.
-func (d *Downloader) prepare(info Info) error {
-	saved := d.loadState()
-	d.mu.Lock()
-	d.info = info
-	d.maxConns = d.cfg.Connections
-	switch {
-	case !info.Ranges || info.Size < 0:
-		d.blocks = nil
-	case saved != nil && saved.matches(info):
-		d.blocks = saved.blocks
-	default:
-		d.blocks = NewBlockMap(info.Size)
-	}
-	d.mu.Unlock()
-
-	if err := os.MkdirAll(filepath.Dir(d.cfg.Path), 0o755); err != nil {
-		return err
-	}
-	path := d.cfg.Path + fileutil.PartSuffix
-	d.final = false
-	if _, err := os.Stat(path); os.IsNotExist(err) {
-		if _, err := os.Stat(d.cfg.Path); err == nil && d.blocks != nil && d.blocks.Count() > 0 {
-			// A finished file being repaired: work on it in place.
-			path, d.final = d.cfg.Path, true
-		}
-	}
-	_, statErr := os.Stat(path)
-	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o644)
-	if err != nil {
-		return err
-	}
-	if os.IsNotExist(statErr) {
-		// The partial file is gone, so whatever the resume data says is done isn't.
-		d.mu.Lock()
-		if d.blocks != nil {
-			d.blocks.Reset()
-		}
-		d.mu.Unlock()
-	}
-	if d.blocks != nil {
-		if st, err := f.Stat(); err == nil && st.Size() != info.Size {
-			if err := f.Truncate(info.Size); err != nil {
-				f.Close()
-				return fmt.Errorf("reserving space: %w", err)
-			}
-		}
-	}
-	d.fileMu.Lock()
-	d.file = f
-	d.fileMu.Unlock()
-	return nil
-}
-
-func (d *Downloader) runSegmented(ctx context.Context) error {
-	ctx, cancel := context.WithCancelCause(ctx)
-	defer cancel(nil)
-
-	stopSaving := d.saveEvery(2 * time.Second)
-	d.mu.Lock()
-	d.runCtx, d.cancelRun, d.lastErr = ctx, cancel, nil
-	d.idle = sync.NewCond(&d.mu)
-	d.spawnLocked()
-	for d.live > 0 {
-		d.idle.Wait()
-	}
-	d.runCtx, d.cancelRun = nil, nil
-	complete, lastErr := d.blocks.Complete(), d.lastErr
-	d.mu.Unlock()
-	stopSaving()
-
-	if err := context.Cause(ctx); err != nil && !errors.Is(err, context.Canceled) {
-		return err
-	}
-	if ctx.Err() != nil {
-		return ctx.Err()
-	}
-	if !complete {
-		if lastErr != nil {
-			return lastErr
-		}
-		return errors.New("download stopped before the file was complete")
-	}
-	return nil
-}
-
-// spawnLocked opens connections while there is work and room for them.
-// Called with d.mu held.
-func (d *Downloader) spawnLocked() {
-	// Once the run is stopping (a pause), no connection may start: each one
-	// that ends would otherwise start another, and the run never finishes.
-	if d.runCtx == nil || d.runCtx.Err() != nil {
-		return
-	}
-	for d.live < d.maxConns && d.hasWork() {
-		d.live++
-		go d.worker(d.runCtx)
-	}
-}
-
-// hasWork reports whether a new connection would find something to do.
-// Called with d.mu held.
-func (d *Downloader) hasWork() bool {
-	if d.blocks.Complete() {
-		return false
-	}
-	claimed := d.claimedMask()
-	if _, n := d.largestFreeRun(claimed); n > 0 {
-		return true
-	}
-	_, rem := d.largestSegment()
-	return rem >= 2*minSplit
-}
-
-// saveEvery persists resume data periodically until the returned func is called.
-func (d *Downloader) saveEvery(every time.Duration) func() {
-	stop := make(chan struct{})
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		t := time.NewTicker(every)
-		defer t.Stop()
-		for {
-			select {
-			case <-stop:
-				return
-			case <-t.C:
-				d.saveState()
-			}
-		}
-	}()
-	return func() { close(stop); <-done }
-}
-
-// finish flushes the file, gives it its final name and records the result.
-func (d *Downloader) finish() error {
-	if err := d.closeAndRename(); err != nil {
-		return err
-	}
-	d.saveState()
-	return nil
-}
-
-func (d *Downloader) closeAndRename() error {
-	d.fileMu.Lock()
-	defer d.fileMu.Unlock()
-	if d.file == nil {
-		return nil
-	}
-	if err := d.file.Sync(); err != nil {
-		return err
-	}
-	if err := d.file.Close(); err != nil {
-		return err
-	}
-	d.file = nil
-	if !d.final {
-		if err := os.Rename(d.cfg.Path+fileutil.PartSuffix, d.cfg.Path); err != nil {
-			return fmt.Errorf("renaming finished file: %w", err)
-		}
-		d.final = true
-	}
-	return nil
-}
-
-// Close releases the file. Call it when the download is removed or paused.
-func (d *Downloader) Close() error {
-	d.fileMu.Lock()
-	defer d.fileMu.Unlock()
-	if d.file == nil {
-		return nil
-	}
-	err := d.file.Close()
-	d.file = nil
-	return err
 }
 
 // notify wakes everything waiting for new data. Called with d.mu held.

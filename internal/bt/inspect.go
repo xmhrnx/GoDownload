@@ -51,7 +51,9 @@ func (e *Engine) Inspect(ctx context.Context, src Source) (Meta, error) {
 	case <-ctx.Done():
 		return Meta{}, ctx.Err()
 	}
-	e.writeMetainfo(t)
+	if err := e.writeMetainfo(t); err != nil {
+		return Meta{}, err
+	}
 	return metaOf(t), nil
 }
 

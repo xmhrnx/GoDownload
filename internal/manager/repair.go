@@ -70,11 +70,15 @@ func (m *Manager) repairHTTP(e *entry) {
 		e.d.Done, e.d.Size = done, total
 		m.mu.Unlock()
 	})
+	missingChecksums := errors.Is(err, httpdl.ErrNoChecksums)
 	var msg string
 	switch {
-	case errors.Is(err, httpdl.ErrNoChecksums):
+	case missingChecksums:
 		msg = "This file has no block checksums to compare, so it will be downloaded again."
 		err = dl.Forget()
+		if err != nil {
+			msg = "Could not clear the old resume data: " + err.Error()
+		}
 	case err != nil:
 		msg = "Check failed: " + err.Error()
 	case bad > 0:
@@ -88,8 +92,10 @@ func (m *Manager) repairHTTP(e *entry) {
 	e.d.Size = size
 	e.logf("Check: %s", msg)
 	_, statErr := os.Stat(e.path())
-	intact := err == nil && bad == 0 && wasDone && statErr == nil
-	if intact {
+	intact := !missingChecksums && err == nil && bad == 0 && wasDone && statErr == nil
+	if err != nil {
+		e.d.Status, e.d.Error = model.StatusFailed, friendlyError(err)
+	} else if intact {
 		e.d.Status, e.d.Done = model.StatusCompleted, size
 	} else {
 		e.d.Status, e.d.Stopped, e.d.Error = model.StatusQueued, false, ""
@@ -124,7 +130,9 @@ func (m *Manager) restart(id string) error {
 	}()
 	e.busy = false
 	if e.http != nil {
-		e.http.Close()
+		if err := e.http.Close(); err != nil {
+			return err
+		}
 		e.http = nil
 	}
 	e.hls = nil

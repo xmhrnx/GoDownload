@@ -89,7 +89,11 @@ func (h *Handle) SetPriorities(prios []model.FilePriority) {
 	h.prios = append([]model.FilePriority(nil), prios...)
 	h.mu.Unlock()
 	go func() {
-		<-h.t.GotInfo()
+		select {
+		case <-h.t.GotInfo():
+		case <-h.t.Closed():
+			return
+		}
 		h.mu.Lock()
 		defer h.mu.Unlock()
 		for i, f := range h.t.Files() {

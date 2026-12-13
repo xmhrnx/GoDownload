@@ -2,6 +2,7 @@ package manager
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/godownload/godownload/internal/bt"
@@ -72,6 +73,7 @@ func (m *Manager) runTorrent(ctx context.Context, e *entry) error {
 	m.mu.Lock()
 	m.adoptMetaLocked(e, files, name)
 	opts := *e.d.Torrent
+	opts.Files = slices.Clone(opts.Files)
 	m.mu.Unlock()
 
 	if verify {

@@ -43,10 +43,9 @@ func (m *Manager) runHTTP(ctx context.Context, e *entry) error {
 		return err
 	}
 	m.mu.Lock()
-	info := dl.Info()
-	if info.Size >= 0 {
-		e.d.Size = info.Size
-	}
+	// A chunked response may have no Content-Length, but on completion
+	// the number of bytes written is the actual size.
+	e.d.Size, _ = dl.Progress()
 	sum := e.d.Checksum
 	m.mu.Unlock()
 
