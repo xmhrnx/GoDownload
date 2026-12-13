@@ -1,0 +1,17 @@
+package main
+
+import "github.com/xmhrnx/giode/v2"
+
+// Keep interactive elements alive between frames for focus and pointer capture.
+func (w *wizard) controls() {
+	w.next = <button style={{BackgroundGradient: "105, #7854FA, #4664E8", Color: "#FFFFFF", BorderRadius: 12, Padding: "12 24", FontWeight: "semibold", FontSize: 15}} onClick={w.advance}>Continue</button>
+	secondary := giode.Styles{Background: "#252C45", Color: "#E0E6FF", BorderRadius: 12, Padding: giode.SymmetricInset(18, 12), FontSize: 15}
+	w.back = <button style={secondary} onClick={func() { w.step = welcome; w.failure = nil }}>Back</button>
+	w.cancel = <button style={secondary} onClick={w.app.Quit}>Cancel</button>
+	check := giode.Styles{Color: "#E0E6FF", Background: "#7854FA", FontSize: 14}
+	w.open = giode.Input.Checkbox("Open GoDownload when I finish", check)
+	w.open.SetChecked(true)
+	w.torrents = giode.Input.Checkbox("Use GoDownload for magnet links and .torrent files", check)
+	w.desktop = giode.Input.Checkbox("Add a desktop shortcut", check)
+	w.login = giode.Input.Checkbox("Start GoDownload when I sign in", check)
+}

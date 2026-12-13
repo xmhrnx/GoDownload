@@ -1,0 +1,23 @@
+package main
+
+import "github.com/xmhrnx/giode/v2"
+
+func (w *wizard) brand() giode.Element {
+	steps := []string{"Welcome", "Installation", "Finish"}
+	items := make([]giode.Element, 0, len(steps))
+	for i, name := range steps {
+		st := giode.Styles{Color: "#C4CEEF", FontSize: 14}
+		if page(i) == w.step {
+			st.Color = "#65F7EE"
+			st.FontWeight = giode.FontWeightBold
+		}
+		items = append(items, <text style={st}>0{i + 1}   {name}</text>)
+	}
+	return <stack style={{Width: 242, Height: "fill", Padding: "34 28", Gap: 10, BackgroundGradient: "155, #523CA0, #253064, #11536D"}}>
+		       <image image={w.logo} style={{Width: 86, Height: 86}} />
+		       <text style={{FontSize: 25, FontWeight: "bold", Color: "#FFFFFF"}}>GoDownload</text>
+		       <text style={{FontSize: 14, Color: "#D6DEFF"}}>Setup for {w.platform}</text>
+		       <box style={{FlexGrow: 1}} />
+		       <stack style={{Gap: 20}}>{...items}</stack>
+	       </stack>
+}

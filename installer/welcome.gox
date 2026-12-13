@@ -1,0 +1,15 @@
+package main
+
+import "github.com/xmhrnx/giode/v2"
+
+func (w *wizard) welcomePage() giode.Element {
+	return <stack style={{Width: "fill", Gap: 20}}>
+		       <text style={{FontSize: 29, FontWeight: "bold", Color: "#F5F6FF"}}>Welcome to GoDownload</text>
+		       <text style={{Width: "fill", FontSize: 16, Color: "#C0C9E4"}}>Manage downloads, torrents and video streams in one place. Pause large transfers and pick them up later.</text>
+		       <stack style={{Width: "fill", Padding: 22, Gap: 10, BackgroundGradient: "110, #27264B, #162E40", BorderRadius: 16}}>
+			       <text style={{Color: "#68ECF0", FontSize: 16, FontWeight: "semibold"}}>Just for your account</text>
+			       <text style={{Width: "fill", FontSize: 14, Color: "#ECF0FF"}}>Setup installs the desktop app and registers the link that lets the browser extension open it.</text>
+		       </stack>
+		       <text style={{Width: "fill", FontSize: 14, Color: "#B6C1D8"}}>Updating? Quit GoDownload first, including the tray icon.</text>
+	       </stack>
+}

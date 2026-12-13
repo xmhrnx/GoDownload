@@ -113,7 +113,10 @@ Then load `dist/chrome` as an unpacked extension (Developer mode in
 `about:debugging`. The full guide and the security model are in
 [extension/README.md](extension/README.md).
 
-There is nothing to configure: the app listens on the first free port of a
+Install GoDownload with [Setup](docs/INSTALL.md) to register `godownload://open`.
+When a download needs the app, the extension can open it and wait for it to
+respond. Your browser may ask you to confirm. The launch URL carries no download
+data. The app listens on the first free port of a
 short fixed list on `127.0.0.1`, and the extension finds it. It accepts requests only from extension
 origins (`chrome-extension://`, `moz-extension://`), never from web pages, and
 can require a pairing token (Settings › Browser).
@@ -132,26 +135,27 @@ Go 1.26.6+. Linux also needs Gio's system libraries:
 sudo apt install gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libvulkan-dev
 ```
 
-On Windows, run `build.bat`: it uses the giode CLI when installed and
-otherwise `go build` with the same settings, into `dist\windows\`.
+The desktop UI uses Giode v2 and GOX. Install the CLI matching `go.mod` and put
+`$(go env GOPATH)/bin` on your PATH. Run these commands from the repository root.
 
 ```sh
-go run .                      # run from source
-go test ./...                 # engine, manager, server and UI-model tests
-giode build                   # this platform, into dist/ (needs the giode CLI)
-giode build windows-installer dmg deb appimage
+go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.20-alpha.1
+giode run                     # launch the app
+giode test -tags nosqlite ./...  # all packages, including GOX views
+giode fmt -check ui installer # check GOX formatting
+giode build                   # build for this platform in dist/
+go run ./cmd/package          # build the app and the custom setup wizard
 ```
 
-`giode build windows-installer` makes a setup program styled like the app
-(`assets/installer-*.png`). It lets the user choose the Start menu and desktop
-shortcuts and adds a Windows Firewall rule so torrent peers can connect.
-It also has a "Start GoDownload when I sign in" checkbox, which the app applies
-on its first run. `giode build dmg` lays out the macOS disk image over
-`assets/dmg-background*.png`. Both are configured in `giode.toml`.
+The Giode CLI compiles `.gox` views through a temporary overlay. Plain Go tools
+skip those files. You can still use `go test ./internal/...` for backend work.
+The release configuration uses `nosqlite` because the torrent engine stores
+progress in Bolt. Run `node --test extension/test/*.mjs` for the browser tests.
 
-Plain `go build` works, but `giode build` adds the Gio patches, which are
-needed for drag-and-drop and close-to-tray on Linux, and it embeds the icon and
-registers `magnet:` and `.torrent` with the system.
+[GoDownload Setup](docs/INSTALL.md) includes custom welcome, options and
+finish pages for Windows, macOS and Linux. On Windows, `build.bat` builds
+both the program and Setup. For conventional packages, Giode also supports
+`giode build dmg` on macOS and `giode build deb appimage` on Linux.
 
 ## Memory
 
@@ -178,12 +182,17 @@ internal/               the engine: no UI imports, unit tested
   player/               finding and launching media players
   power/                sleep / shut down / restart / sign out per OS
   model/ store/ format/ categorize/ fileutil/ links/ ratelimit/
-ui/                     the window (Giode): one component per file
+installer/              GOX setup wizard for Windows, macOS and Linux
+cmd/package/            package the desktop app inside Setup
+ui/                     Giode views in GOX, one component per file
   theme/                palette, Inter font, icons, shared styles
   state/                UI model and actions
   listmodel/            filtering, sorting, selection (tested)
   components/           macOS title strip, sidebar, toolbar, list rows, details panel, …
-  dialogs/              add, batch links, remove, refresh link, play, settings, scheduler, power
+  dialogs/              remove, refresh link, play, power, upload limits
+    add/                new downloads and batch links
+    schedule/           scheduler and schedule editor
+    settings/           preferences and section views
 extension/              the browser extension
 docs/STREAMING.md       the player protocol (for GoPlay and others)
 ```

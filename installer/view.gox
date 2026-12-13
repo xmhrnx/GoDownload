@@ -1,0 +1,44 @@
+package main
+
+import "github.com/xmhrnx/giode/v2"
+
+func (w *wizard) view() giode.Element {
+	var content giode.Element
+	switch w.step {
+	case welcome:
+		content = w.welcomePage()
+		w.next.Label("Continue")
+	case options:
+		content = w.optionsPage()
+		w.next.Label("Install")
+		if w.failure != nil {
+			w.next.Label("Try again")
+		}
+	case finished:
+		content = w.finishPage()
+		w.next.Label("Finish")
+	}
+	if w.busy {
+		w.next.Label("Installing…")
+	}
+	w.next.Disabled(w.busy)
+	return <row style={{Width: "fill", Height: "fill", Wrap: "nowrap", Background: "#101421"}}>
+		       {w.brand()}
+		       <stack style={{FlexGrow: 1, Height: "fill", Padding: "36 34 28", Gap: 16}}>
+			       <visible if={w.failure == nil}>{content}</visible>
+			       <visible if={w.failure != nil}>
+				       <text style={{Color: "#FFACAF", FontSize: 22, FontWeight: "bold"}}>Setup needs your attention</text>
+				       <text style={{Color: "#E1E7FF", FontSize: 14, Width: "fill", MaxLines: 10, TextOverflow: "ellipsis"}}>{w.failure}</text>
+				       <visible if={w.step == finished}>{w.open}</visible>
+			       </visible>
+			       <box style={{FlexGrow: 1}} />
+			       <divider style={{Color: "#29304A"}} />
+			       <row style={{Width: "fill", Align: "center", Wrap: "nowrap", Gap: 10}}>
+				       <visible if={w.step != finished && !w.busy}>{w.cancel}</visible>
+				       <box style={{FlexGrow: 1}} />
+				       <visible if={w.step == options && !w.busy}>{w.back}</visible>
+				       {w.next}
+			       </row>
+		       </stack>
+	       </row>
+}

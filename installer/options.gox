@@ -1,0 +1,29 @@
+package main
+
+import (
+	"runtime"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (w *wizard) optionsPage() giode.Element {
+	return <stack style={{Width: "fill", Gap: 15}}>
+		       <text style={{FontSize: 29, FontWeight: "bold", Color: "#F5F6FF"}}>Install on {w.platform}</text>
+		       <stack style={{Width: "fill", Padding: 15, Gap: 8, Background: "#1D2439", BorderRadius: 12}}>
+			       <text style={{Color: "#68ECF0", FontSize: 13, FontWeight: "semibold"}}>App location</text>
+			       <text style={{Width: "fill", Color: "#E1E7FF", FontSize: 14}}>{w.destination}</text>
+		       </stack>
+		       <visible if={w.busy}>
+			       <text style={{Color: "#D6DEFF", FontSize: 15}}>Copying the app and registering links…</text>
+		       </visible>
+		       <visible if={!w.busy && runtime.GOOS == "windows"}>
+			       {w.desktop}
+			       {w.login}
+		       </visible>
+		       <visible if={!w.busy && runtime.GOOS != "darwin"}>{w.torrents}</visible>
+		       <visible if={!w.busy && runtime.GOOS == "darwin"}>
+			       <text style={{Width: "fill", Color: "#C0C9E4", FontSize: 15}}>GoDownload will appear in your Applications folder and in Open With for torrent files.</text>
+		       </visible>
+		       <visible if={!w.busy}>{w.open}</visible>
+	       </stack>
+}

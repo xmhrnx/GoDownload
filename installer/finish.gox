@@ -1,0 +1,12 @@
+package main
+
+import "github.com/xmhrnx/giode/v2"
+
+func (w *wizard) finishPage() giode.Element {
+	return <stack style={{Width: "fill", Gap: 20}}>
+		       <text style={{FontSize: 29, FontWeight: "bold", Color: "#F5F6FF"}}>GoDownload is installed</text>
+		       <text style={{Width: "fill", FontSize: 16, Color: "#C0C9E4"}}>You can now send downloads from your browser. Install the GoDownload extension separately if you have not already added it.</text>
+		       <text style={{Width: "fill", FontSize: 15, Color: "#68ECF0"}}>Your browser may ask permission to open GoDownload the first time.</text>
+		       {w.open}
+	       </stack>
+}

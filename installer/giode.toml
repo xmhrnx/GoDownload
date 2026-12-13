@@ -1,0 +1,11 @@
+[app]
+name = "GoDownload Setup"
+id = "app.godownload.setup"
+version = "1.0.0"
+build = 1
+icon = "../assets/icon-1024.png"
+publisher = "GoDownload"
+description = "Install GoDownload for your account"
+platforms = ["windows", "macos", "linux"]
+output = "../dist"
+ldflags = "-s -w"
