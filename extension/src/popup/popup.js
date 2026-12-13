@@ -33,7 +33,7 @@ const el = {
 const CONNECTION_TEXT = {
   checking: 'Checking…',
   connected: 'Connected',
-  offline: 'App not running',
+  offline: 'Open GoDownload',
   unauthorized: 'Token required',
 };
 
@@ -76,7 +76,7 @@ function renderConnection(connection) {
     ? `GoDownload ${connection.appVersion} — click to re-check`
     : 'Click to check the connection again';
   el.tokenNotice.hidden = state !== 'unauthorized';
-  if (state === 'offline' && connection.error) showError(connection.error);
+  if (state === 'offline') el.connection.title = 'Open the desktop app';
 }
 
 function renderMediaItem(item) {
@@ -198,9 +198,21 @@ function bindEvents() {
   el.enabled.addEventListener('change', () => toggle(el.enabled, 'popup:setEnabled', 'enabled'));
   el.skipNext.addEventListener('change', () => toggle(el.skipNext, 'popup:setSkipNext', 'value'));
 
-  el.connection.addEventListener('click', () => {
+  el.connection.addEventListener('click', async () => {
+    if (el.connection.dataset.state !== 'offline') {
+      renderConnection({ state: 'checking' });
+      await refresh({ forcePing: true });
+      return;
+    }
     renderConnection({ state: 'checking' });
-    refresh({ forcePing: true });
+    try {
+      const result = await callBackground('popup:openApp');
+      renderConnection(result);
+      if (result.state === 'offline') showError(result.error);
+    } catch (err) {
+      showError(err.message);
+      await refresh();
+    }
   });
 
   $('open-options').addEventListener('click', openOptions);

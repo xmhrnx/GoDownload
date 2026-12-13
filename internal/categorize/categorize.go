@@ -20,7 +20,7 @@ func init() {
 	add(model.CategoryMusic, "mp3 flac wav aac m4a ogg opus wma alac aiff ape mka")
 	add(model.CategoryDocuments, "pdf doc docx xls xlsx ppt pptx odt ods odp txt rtf epub mobi azw3 csv md djvu")
 	add(model.CategoryArchives, "zip rar 7z tar gz tgz bz2 xz zst lz lzma cab iso img")
-	add(model.CategoryPrograms, "exe msi msix appx dmg pkg deb rpm appimage apk flatpak snap run bin jar")
+	add(model.CategoryPrograms, "exe msi msix appx dmg pkg deb rpm appimage apk ipa flatpak snap run bin jar")
 	add(model.CategoryImages, "jpg jpeg png gif webp bmp tiff tif svg heic heif avif raw cr2 nef psd ico")
 }
 

@@ -6,7 +6,7 @@
 import { api, extensionOrigin } from './browser.js';
 import { log } from './log.js';
 import { getSettings, saveSettings } from './settings.js';
-import { ping, sendDownload } from './api.js';
+import { ensureConnected, ping, sendDownload } from './api.js';
 import { getSkipNext, setSkipNext } from './bypass.js';
 import { clearError, getRecentError } from './activity.js';
 import { getMedia } from './media-store.js';
@@ -46,6 +46,11 @@ const handlers = {
       media: media.map(({ url, kind, mime, size, title, firstSeen }) => ({ url, kind, mime, size, title, firstSeen })),
       lastError,
     };
+  },
+
+  async 'popup:openApp'() {
+    const { state, info, error } = await ensureConnected();
+    return { state, appVersion: info?.version ?? '', error };
   },
 
   async 'popup:setEnabled'({ enabled }) {

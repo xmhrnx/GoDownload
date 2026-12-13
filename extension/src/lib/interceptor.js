@@ -10,7 +10,7 @@ import { api } from './browser.js';
 import { log, safely } from './log.js';
 import { getSettings } from './settings.js';
 import { evaluateDownload } from './filters.js';
-import { Connection, ping, sendDownload } from './api.js';
+import { Connection, ensureConnected, sendDownload } from './api.js';
 import { buildDownloadRequest } from './payload.js';
 import { addBypass, consumeBypass, consumeSkipNext } from './bypass.js';
 import { clearError, recordError } from './activity.js';
@@ -45,10 +45,15 @@ async function restartInBrowser(item, filename) {
   }
 }
 
-async function takeOver(item, decision, settings) {
+async function takeOver(item, decision, settings, connection) {
   const url = item.finalUrl || item.url;
-  // Stop the browser transfer as early as possible, then hide it from history.
-  await safely('downloads.cancel', () => api.downloads.cancel(item.id));
+  // Firefox keeps transferring during launch. Never duplicate a completed
+  // download or erase it from history if the browser couldn't cancel it.
+  if (!api.downloads.onDeterminingFilename) {
+    const [current] = await api.downloads.search({ id: item.id });
+    if (current?.state !== 'in_progress') return;
+  }
+  await api.downloads.cancel(item.id);
   await safely('downloads.erase', () => api.downloads.erase({ id: item.id }));
 
   const referrer = item.referrer || '';
@@ -64,7 +69,7 @@ async function takeOver(item, decision, settings) {
       kind: decision.kind,
       silent: settings.silentIntercept,
     });
-    await sendDownload(request);
+    await sendDownload(request, connection);
     await clearError();
     log.info('handed off', url);
   } catch (err) {
@@ -93,15 +98,13 @@ async function handleDownload(item) {
   }, settings);
   if (!decision.intercept) return;
 
-  // Only cancel once we know the app can take it; otherwise the browser keeps it.
-  const conn = await ping();
-  if (conn.state !== Connection.CONNECTED) return;
-  if (conn.info?.interceptEnabled === false) return;
-
-  // The one-shot toggle is consumed only by a download we'd otherwise take.
+  // A one-shot bypass should never open the app.
   if (await consumeSkipNext()) return;
 
-  await takeOver(item, decision, settings);
+  // Only cancel once we know the app can take it; otherwise the browser keeps it.
+  const conn = await ensureConnected();
+  if (conn.state !== Connection.CONNECTED || conn.info?.interceptEnabled === false) return;
+  await takeOver(item, decision, settings, conn);
 }
 
 /** Registers the download listener. Must run synchronously at startup. */

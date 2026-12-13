@@ -32,6 +32,9 @@ the PNGs to `icons/` and rebuild before publishing.
 
 `zip` is used when installed; otherwise the archive is written with `python3`.
 
+Run `node --test test/*.mjs` with Node.js 22.7+ to check launch, discovery and
+download fallback. The tests use the built-in runner and mocked browser APIs.
+
 ## Installing for development
 
 **Chrome / Edge / Brave / Opera**
@@ -62,6 +65,22 @@ pairing, paste its token.
 
 ## Features
 
+### Opening GoDownload
+Install the desktop app with its `godownload://` handler. A source build
+started manually can receive downloads but may lack the handler.
+
+When you send a link, a batch or detected media, or a browser download matches
+the capture rules, the extension first looks for the running app. If it is
+offline, a temporary tab opens `godownload://open`. Confirm the browser prompt
+or click **Open GoDownload** if your browser requires a user gesture. The URL
+contains no download data. Concurrent requests share the tab. The extension
+checks for the app for about eight seconds and closes the launch tab. If
+startup fails, browser downloads continue normally. For manual actions,
+start GoDownload and retry.
+
+Connection checks alone never start the app. A rejected pairing token also
+leaves the app alone. You can launch it explicitly from the popup.
+
 ### Download capture
 When the browser starts a download, the extension decides whether GoDownload
 should take it instead:
@@ -80,9 +99,8 @@ should take it instead:
 - Downloads in private/incognito windows are never captured, so they don't end
   up in the app's history.
 
-If the app isn't running (checked with a ping that times out after 800 ms and is
-cached for 5 s), the browser downloads the file as usual. Otherwise the browser
-download is cancelled and removed from download history. The URL, cookies,
+The extension waits for the app to confirm capture is enabled before
+cancelling the browser download and removing it from download history. The URL, cookies,
 referrer, user agent, MIME type and size are then sent to GoDownload. If that
 request fails, the extension starts the download again in the browser and skips
 that URL for 60 seconds so it doesn't capture its own retry. The popup explains
@@ -133,8 +151,8 @@ service worker being stopped. The badge shows how many items were found on the
 active tab. You can turn the badge off in options.
 
 ### Popup
-- Connection status: **Connected**, **App not running**, or **Token
-  required**. Click it to check again.
+- Click **Open GoDownload** when offline. Click **Connected** or **Token
+  required** to check the connection again.
 - The two toggles described above.
 - **Detected media on this page**, newest first, with type (HLS / DASH / Video /
   Audio), size when known, and a **Download** button for each item.
@@ -196,7 +214,9 @@ src/
     log.js               [GoDownload]-prefixed logging, safe async wrapper
     settings.js          defaults, normalisation, sync/local storage, change events
     session-store.js     storage.session wrapper (in-memory fallback on Firefox < 115)
-    api.js               desktop-app HTTP client (ping cache, timeouts, errors)
+    api.js               app discovery, ping cache and download hand-off
+    http.js              loopback HTTP client, timeouts and errors
+    launch.js            launch tab and bounded startup polling
     payload.js           builds the exact POST body for the API
     cookies.js           Cookie header for a URL (incl. partitioned cookies)
     url-utils.js         URL / file name helpers
@@ -212,6 +232,7 @@ src/
     context-menus.js     right-click menu entries and actions
     messages.js          message router for the popup and options page
   content/collect-links.js   injected on demand, returns [{url, text}]
+  launch/                launch page with manual protocol link
   popup/                 popup.html / popup.css / popup.js
   options/               options.html / options.css / options.js
   ui/                    shared theme.css, messaging and formatting helpers

@@ -15,7 +15,7 @@ export const DEFAULT_EXTENSIONS = Object.freeze([
   // archives
   'zip', 'rar', '7z', 'tar', 'gz', 'tgz', 'bz2', 'xz', 'zst', 'lz', 'lzma', 'cab',
   // executables / installers / packages
-  'exe', 'msi', 'msix', 'msixbundle', 'appx', 'appxbundle', 'deb', 'rpm', 'apk', 'xapk',
+  'exe', 'msi', 'msix', 'msixbundle', 'appx', 'appxbundle', 'deb', 'rpm', 'apk', 'xapk', 'ipa',
   'pkg', 'appimage', 'flatpak', 'snap', 'jar', 'bin', 'run',
   // disk images
   'iso', 'img', 'dmg', 'vhd', 'vhdx', 'vmdk', 'qcow2', 'ova',
