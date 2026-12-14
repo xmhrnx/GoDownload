@@ -7,7 +7,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"github.com/godownload/godownload/internal/model"
-	"github.com/godownload/godownload/ui/components"
+	"github.com/godownload/godownload/ui/components/fields"
 	"github.com/godownload/godownload/ui/state"
 	"github.com/godownload/godownload/ui/theme"
 )
@@ -25,21 +25,30 @@ func newBrowserSettings(s *state.State) *browserSettings {
 	st.Padding = giode.SymmetricInset(10, 7)
 	st.Width = 260
 	b := &browserSettings{
-		capture: components.NewSwitch("Capture downloads from the browser"),
-		token:   giode.Input.Text("No token: any extension on this computer may connect", st),
+		capture: <fields.NewSwitch label="Capture downloads from the browser" />,
+		token:   <Input.Text placeholder="No token: any extension on this computer may connect" style={st} />,
 	}
-	b.generate = <button props={"Generate"} style={theme.QuietButton} />.OnClick(func() {
-		buf := make([]byte, 16)
-		if _, err := rand.Read(buf); err != nil {
-			s.Notify(err)
-			return
-		}
-		b.token.SetText(hex.EncodeToString(buf))
-	})
-	b.copy = <button props={"Copy"} style={theme.QuietButton} />.Icon(theme.Icon("copy", 14, "")).OnClick(func() {
-		s.App.SetClipboard(b.token.Text())
-		s.Toasts.Show(giode.ToastInfo, "Token copied. Paste it in the extension's options.")
-	})
+	b.generate = <button
+		             label="Generate"
+		             style={theme.QuietButton}
+		             onClick={func() {
+			             buf := make([]byte, 16)
+			             if _, err := rand.Read(buf); err != nil {
+				             s.Notify(err)
+				             return
+			             }
+			             b.token.SetText(hex.EncodeToString(buf))
+		             }}
+	             />
+	b.copy = <button
+		         label="Copy"
+		         style={theme.QuietButton}
+		         icon={<theme.Icon name="copy" size={14} c="" />}
+		         onClick={func() {
+			         s.App.SetClipboard(b.token.Text())
+			         s.Toasts.Show(giode.ToastInfo, "Token copied. Paste it in the extension's options.")
+		         }}
+	         />
 	return b
 }
 
@@ -59,13 +68,20 @@ func (b *browserSettings) Apply(st *model.Settings) error {
 
 func (b *browserSettings) View() giode.Element {
 	return <stack style={{Gap: 6, Width: -1}}>
-		       <text props={"Install the GoDownload extension (Chrome, Edge, Brave, Opera or Firefox) from the extension folder that comes with GoDownload; its README has the steps. It sends downloads, links you right-click and videos it finds on pages."} style={{FontSize: theme.SizeSmall, Color: "theme.muted", LineHeight: 17}} />
-		       {switchRow(b.capture, "Off: the browser keeps its downloads; right-click › Download with GoDownload still works.")}
-		       {settingRow("Pairing token", "Optional. When set, only an extension with the same token can add downloads.",
+		       <text style={{FontSize: theme.SizeSmall, Color: "theme.muted", LineHeight: 17}}>Install the GoDownload extension (Chrome, Edge, Brave, Opera or Firefox) from the extension folder that comes with GoDownload; its README has the steps. It sends downloads, links you right-click and videos it finds on pages.</text>
+		       <switchRow
+			       sw={b.capture}
+			       help="Off: the browser keeps its downloads; right-click › Download with GoDownload still works."
+		       />
+		       <settingRow
+			       label="Pairing token"
+			       help="Optional. When set, only an extension with the same token can add downloads."
+		       >
 			       <row style={{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 				       {b.token}
 				       {b.generate}
 				       {b.copy}
-			       </row>)}
+			       </row>
+		       </settingRow>
 	       </stack>
 }

@@ -1,0 +1,140 @@
+package details
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
+
+	"github.com/godownload/godownload/internal/model"
+	"github.com/godownload/godownload/ui/components/shared"
+	"github.com/godownload/godownload/ui/components/torrent"
+	"github.com/godownload/godownload/ui/state"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// Details tabs.
+const (
+	tabGeneral = iota
+	tabFiles
+	tabPeers
+	tabConnections
+	tabLog
+)
+
+// Panel shows the focused download under the list.
+type Panel struct {
+	s       *state.State
+	tabs    *giode.SegmentedElement
+	tabIDs  []int
+	torrent bool
+	files   *torrent.FileList
+	options *Options
+	scroll  *giode.ScrollElement
+	close   *shared.ToolButton
+	resize  *ResizeHandle
+	lastID  string
+	height  int
+}
+
+// Details panel heights in dp. The list keeps at least listMin.
+const (
+	detailsDefault = 280
+	detailsMin     = 150
+	listMin        = 140
+)
+
+// NewPanel creates the panel.
+func NewPanel(s *state.State) *Panel {
+	d := &Panel{s: s, options: <NewOptions s={s} />}
+	d.files = <torrent.NewFileList
+		          progress={true}
+		          onChange={func(p []model.FilePriority) {
+			          s.Notify(s.M.SetFilePriorities(s.Detail.ID, p))
+		          }}
+	          />
+	d.scroll = <Scroll content={d.body} style={{ScrollBar: giode.ScrollBar{AutoHide: true, Width: 5}}} />
+	d.close = <shared.NewToolButton icon="x" tip="Hide details" onClick={func() { s.DetailsOpen = false }} />
+	prefs := s.M.Settings()
+	d.height = prefs.DetailsHeight
+	if d.height <= 0 {
+		d.height = detailsDefault
+	}
+	d.resize = <NewResizeHandle
+		           get={func() int { return d.height }}
+		           set={func(h int) { d.height = h }}
+		           done={func() {
+			           st := s.M.Settings()
+			           st.DetailsHeight = d.height
+			           s.Notify(s.M.UpdateSettings(st))
+		           }}
+		           defaultHeight={detailsDefault}
+	           />
+	d.setTabs(false)
+	return d
+}
+
+// setTabs offers the tabs that fit the download kind.
+func (d *Panel) setTabs(torrent bool) {
+	d.torrent = torrent
+	if torrent {
+		d.tabs = <Input.Segmented
+			         options={[]string{"General", "Files", "Peers", "Log"}}
+			         styles={{FontSize: theme.SizeSmall}}
+		         />
+		d.tabIDs = []int{tabGeneral, tabFiles, tabPeers, tabLog}
+	} else {
+		d.tabs = <Input.Segmented
+			         options={[]string{"General", "Connections", "Log"}}
+			         styles={{FontSize: theme.SizeSmall}}
+		         />
+		d.tabIDs = []int{tabGeneral, tabConnections, tabLog}
+	}
+}
+
+func (d *Panel) tab() int { return d.tabIDs[d.tabs.Selected()] }
+
+// Layout draws the panel, or nothing when no download is focused.
+func (d *Panel) Layout(gtx giode.Context) giode.Dimensions {
+	it := d.s.Detail
+	if !d.s.DetailsOpen || d.s.Sel.Focus == "" || it.ID == "" {
+		return giode.Dimensions{}
+	}
+	if torrent := it.Kind == model.KindTorrent; torrent != d.torrent || it.ID != d.lastID {
+		if torrent != d.torrent {
+			d.setTabs(torrent)
+		}
+		d.files.SetFiles(nil)
+		d.lastID = it.ID
+	}
+	d.files.SetFiles(it.Files)
+	d.options.Sync(it)
+	// Leave the list room however tall the panel was dragged or the window is.
+	room := int(giode.PxToDp(gtx.Constraints.Max.Y)) - listMin
+	d.resize.Bounds(detailsMin, max(detailsMin, room))
+	height := min(max(d.height, detailsMin), max(detailsMin, room))
+	view := <stack style={{Width: -1}}>
+		        {d.resize}
+		        <d.panel it={it} height={height} />
+	        </stack>
+	return view.Layout(gtx)
+}
+
+func (d *Panel) panel(it model.Item, height int) giode.Element {
+	return <stack style={{
+		       Width: -1, Height: properties.Height(height), Background: "theme.surface", BorderWidth: 1, BorderColor: "theme.border",
+		       BorderRadius: 12, Margin: giode.Inset{Left: 12, Right: 12, Bottom: 10},
+	       }}>
+		       <row style={{Align: giode.AlignCenter, Gap: 12, Width: -1, Wrap: giode.WrapNoWrap,
+			       Padding: giode.Inset{Left: 16, Right: 8, Top: 8, Bottom: 8}}}>
+			       <shared.FileBadge c={it.Category} torrent={it.Kind == model.KindTorrent} />
+			       <box style={{FlexGrow: 1}}>
+				       <text props={it.Name} style={theme.Ellipsis(theme.Strong(theme.SizeTitle))} />
+			       </box>
+			       {d.tabs}
+			       {d.close}
+		       </row>
+		       <divider style={{Color: "theme.border"}} />
+		       <box style={{FlexGrow: 1, Width: -1, Padding: giode.UniformInset(16)}}>
+			       {d.scroll}
+		       </box>
+	       </stack>
+}

@@ -1,0 +1,9 @@
+package fields
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func NewNumber(min, max, step float64) *giode.NumberInputElement {
+	return <Input.Number value={min} style={{Width: 140}} range={min, max} step={step} decimals={0} />
+}

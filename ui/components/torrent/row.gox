@@ -1,0 +1,37 @@
+package torrent
+
+import (
+	"path"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/internal/categorize"
+	"github.com/godownload/godownload/internal/format"
+	"github.com/godownload/godownload/internal/model"
+	"github.com/godownload/godownload/ui/components/shared"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+func fileRow(file model.TorrentFile, check giode.Element, progress bool) giode.Element {
+	cat := categorize.ByName(file.Path, "")
+	dir := path.Dir(file.Path)
+	return <row style={{Gap: 10, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap,
+		       Padding: giode.SymmetricInset(4, 5)}}>
+		       {check}
+		       <theme.Icon name={theme.CategoryIcon(cat)} size={15} c={theme.CategoryColor(cat)} />
+		       <stack style={{FlexGrow: 1, Gap: 1}}>
+			       <text props={path.Base(file.Path)} style={theme.Ellipsis(giode.Styles{FontSize: theme.SizeBody, Color: "theme.text"})} />
+			       <visible if={dir != "."}>
+				       <text props={dir} style={theme.Ellipsis(theme.Muted(theme.SizeCaption))} />
+			       </visible>
+		       </stack>
+		       <row style={{Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <visible if={progress && file.Size > 0 && file.Done >= 0}>
+				       <box style={{Width: 90}}>
+					       <shared.ProgressBar fraction={float64(file.Done) / float64(file.Size)} blocks={nil} color="theme.primary" height={5} />
+				       </box>
+			       </visible>
+			       <text props={format.Bytes(file.Size)} style={theme.Muted(theme.SizeSmall)} />
+		       </row>
+	       </row>
+}

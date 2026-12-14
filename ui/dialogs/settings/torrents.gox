@@ -4,7 +4,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"github.com/godownload/godownload/internal/model"
-	"github.com/godownload/godownload/ui/components"
+	"github.com/godownload/godownload/ui/components/fields"
 	"github.com/godownload/godownload/ui/theme"
 )
 
@@ -17,21 +17,21 @@ type torrentSettings struct {
 	trackers *giode.SwitchElement
 	seed     *giode.SwitchElement
 	ratio    *giode.NumberInputElement
-	upLimit  *components.RateField
+	upLimit  *fields.RateField
 	upVal    int64
 }
 
 func newTorrentSettings() *torrentSettings {
 	t := &torrentSettings{
-		port:     components.NewNumber(1024, 65535, 1),
-		dht:      components.NewSwitch("Find peers without trackers (DHT)"),
-		upnp:     components.NewSwitch("Open the port on the router (UPnP / NAT-PMP)"),
-		encrypt:  components.NewSwitch("Prefer encrypted connections"),
-		trackers: components.NewSwitch("Add well-known public trackers to public torrents"),
-		seed:     components.NewSwitch("Seed after downloading by default"),
-		ratio:    giode.Input.Number(2, giode.Styles{Width: 140}).Range(0, 100).Step(0.5).Decimals(1),
+		port:     <fields.NewNumber min={1024} max={65535} step={1} />,
+		dht:      <fields.NewSwitch label="Find peers without trackers (DHT)" />,
+		upnp:     <fields.NewSwitch label="Open the port on the router (UPnP / NAT-PMP)" />,
+		encrypt:  <fields.NewSwitch label="Prefer encrypted connections" />,
+		trackers: <fields.NewSwitch label="Add well-known public trackers to public torrents" />,
+		seed:     <fields.NewSwitch label="Seed after downloading by default" />,
+		ratio:    <Input.Number value={2} style={{Width: 140}} range={0, 100} step={0.5} decimals={1} />,
 	}
-	t.upLimit = components.NewRateField(140, func(v int64) { t.upVal = v })
+	t.upLimit = <fields.NewRateField width={140} onSet={func(v int64) { t.upVal = v }} />
 	return t
 }
 
@@ -64,14 +64,32 @@ func (t *torrentSettings) Apply(st *model.Settings) error {
 
 func (t *torrentSettings) View() giode.Element {
 	return <stack style={{Gap: 4, Width: -1}}>
-		       {settingRow("Upload limit (KB/s)", "For all torrents together. Each torrent can have its own limit and seeding switch in its details.", t.upLimit)}
-		       {switchRow(t.seed, "Turn seeding on or off for each torrent in the add dialog or its details.")}
-		       {settingRow("Stop seeding at ratio", "Uploaded ÷ size. 0 seeds until you stop it.", t.ratio)}
-		       {settingRow("Listening port", "Peers connect here. Changes apply after restarting GoDownload.", t.port)}
-		       {switchRow(t.dht, "")}
-		       {switchRow(t.upnp, "Lets peers reach you, which makes torrents much faster.")}
-		       {switchRow(t.encrypt, "")}
-		       {switchRow(t.trackers, "Helps torrents whose own trackers are dead find peers. Never added to private torrents.")}
-		       <text props={"Network settings apply after restarting GoDownload."} style={theme.Muted(theme.SizeSmall)} />
+		       <settingRow
+			       label="Upload limit (KB/s)"
+			       help="For all torrents together. Each torrent can have its own limit and seeding switch in its details."
+			       control={t.upLimit}
+		       />
+		       <switchRow
+			       sw={t.seed}
+			       help="Turn seeding on or off for each torrent in the add dialog or its details."
+		       />
+		       <settingRow
+			       label="Stop seeding at ratio"
+			       help="Uploaded ÷ size. 0 seeds until you stop it."
+			       control={t.ratio}
+		       />
+		       <settingRow
+			       label="Listening port"
+			       help="Peers connect here. Changes apply after restarting GoDownload."
+			       control={t.port}
+		       />
+		       <switchRow sw={t.dht} help="" />
+		       <switchRow sw={t.upnp} help="Lets peers reach you, which makes torrents much faster." />
+		       <switchRow sw={t.encrypt} help="" />
+		       <switchRow
+			       sw={t.trackers}
+			       help="Helps torrents whose own trackers are dead find peers. Never added to private torrents."
+		       />
+		       <text style={theme.Muted(theme.SizeSmall)}>Network settings apply after restarting GoDownload.</text>
 	       </stack>
 }

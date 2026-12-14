@@ -6,21 +6,21 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"github.com/godownload/godownload/internal/model"
-	"github.com/godownload/godownload/ui/components"
+	"github.com/godownload/godownload/ui/components/fields"
 	"github.com/godownload/godownload/ui/state"
 	"github.com/godownload/godownload/ui/theme"
 )
 
 // folderSettings: the downloads folder and each category's folder.
 type folderSettings struct {
-	base *components.FolderField
-	cats map[model.Category]*components.FolderField
+	base *fields.FolderField
+	cats map[model.Category]*fields.FolderField
 }
 
 func newFolderSettings(s *state.State) *folderSettings {
-	f := &folderSettings{base: components.NewFolderField(s, nil), cats: map[model.Category]*components.FolderField{}}
+	f := &folderSettings{base: <fields.NewFolderField s={s} onPick={nil} />, cats: map[model.Category]*fields.FolderField{}}
 	for _, c := range model.Categories {
-		f.cats[c] = components.NewFolderField(s, nil)
+		f.cats[c] = <fields.NewFolderField s={s} onPick={nil} />
 	}
 	return f
 }
@@ -54,13 +54,13 @@ func (f *folderSettings) Apply(st *model.Settings) error {
 
 func (f *folderSettings) View() giode.Element {
 	kids := []giode.Element{
-		components.Labeled("Downloads folder", f.base),
-		<text props={"Each kind of file gets its own folder inside it:"} style={theme.Muted(theme.SizeSmall)} />,
+		<fields.Labeled label="Downloads folder" control={f.base} />,
+		<text style={theme.Muted(theme.SizeSmall)}>Each kind of file gets its own folder inside it:</text>,
 	}
 	for _, c := range model.Categories {
 		kids = append(kids, <row style={{Gap: 10, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
 			                    <row style={{Gap: 8, Align: giode.AlignCenter, Width: 120, Wrap: giode.WrapNoWrap}}>
-				                    {theme.Icon(theme.CategoryIcon(c), 15, theme.CategoryColor(c))}
+				                    <theme.Icon name={theme.CategoryIcon(c)} size={15} c={theme.CategoryColor(c)} />
 				                    <text props={c.Title()} style={{FontSize: theme.SizeBody, Color: "theme.text"}} />
 			                    </row>
 			                    <box style={{FlexGrow: 1}}>

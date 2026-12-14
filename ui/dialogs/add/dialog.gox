@@ -1,0 +1,127 @@
+package add
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/ui/components/shared"
+	"github.com/godownload/godownload/ui/state"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// Dialog adds downloads: it takes pasted links (web, magnet, info hash)
+// or a .torrent file, checks each, and lets the user choose names, files,
+// folder and when to start.
+type Dialog struct {
+	s       *state.State
+	open    bool
+	dlg     *giode.DialogElement
+	text    *giode.InputElement
+	name    *giode.InputElement
+	entries []*addEntry
+	// autoName is the name last filled in, so a name the user typed
+	// isn't overwritten when a check finishes.
+	autoName string
+	opts     *Options
+	list     *giode.ScrollElement
+	ctx      context.Context
+	stop     context.CancelFunc
+
+	cancel  *giode.ButtonElement
+	next    *giode.ButtonElement
+	torrent *giode.ButtonElement
+	add     *giode.ButtonElement
+}
+
+// NewDialog creates the dialog.
+func NewDialog(s *state.State) *Dialog {
+	d := &Dialog{s: s, opts: <NewOptions s={s} />}
+	st := theme.Field
+	st.Padding = giode.UniformInset(12)
+	d.text = <Input.Text
+		         placeholder="Paste links, magnet links or info hashes — one per line"
+		         style={st}
+		         lines={5, 10}
+	         />
+	nst := theme.Field
+	nst.Padding = giode.SymmetricInset(10, 6)
+	d.name = <Input.Text placeholder="File name" style={nst} />
+	d.list = <Scroll
+		         content={d.entryCards}
+		         style={{ScrollBar: giode.ScrollBar{AutoHide: true, Width: 5}}}
+		         fitContent={true}
+	         />
+	d.cancel = <button
+		           label="Cancel"
+		           style={theme.QuietButton}
+		           onClick={d.close}
+	           />
+	d.next = <button
+		         label="Continue"
+		         style={theme.PrimaryButton}
+		         onClick={d.continueWithText}
+	         />
+	d.torrent = <button
+		            label={"Open .torrent…"}
+		            style={theme.QuietButton}
+		            icon={<theme.Icon name="magnet" size={15} c="" />}
+		            onClick={d.PickTorrent}
+	            />
+	d.add = <button
+		        label="Download"
+		        style={theme.PrimaryButton}
+		        icon={<theme.Icon name="download" size={15} c="#FFFFFF" />}
+		        onClick={d.submit}
+	        />
+	d.dlg = <Dialog open={&d.open} content={d.content} style={shared.DialogStyles(600)} top={70} />
+	return d
+}
+
+func (d *Dialog) content() giode.Element {
+	if len(d.entries) == 0 {
+		body := <stack style={{Gap: 10, Width: -1}}>
+			        {d.text}
+			        <text style={theme.Muted(theme.SizeSmall)}>Tip: copy a link anywhere and press Ctrl+V in GoDownload, or let the browser extension send downloads here.</text>
+		        </stack>
+		return <shared.DialogFrame
+			       icon="plus"
+			       title="New download"
+			       subtitle=""
+			       body={body}
+			       buttons={[]giode.Element{d.torrent, d.cancel, d.next}}
+		       />
+	}
+	hasHTTP, hasTorrent := false, false
+	var torrentFiles giode.Element
+	for _, e := range d.entries {
+		if e.torrent != nil {
+			hasTorrent = true
+			if len(d.entries) == 1 && e.meta.Name != "" {
+				torrentFiles = e.files
+			}
+		} else {
+			hasHTTP = true
+		}
+	}
+	subtitle := ""
+	if len(d.entries) > 1 {
+		subtitle = fmt.Sprintf("%d downloads", len(d.entries))
+	}
+	return <shared.DialogFrame
+		       icon="download"
+		       title="New download"
+		       subtitle={subtitle}
+		       body={<stack style={{Gap: 14, Width: -1}}>
+			             <box style={{Width: -1, MaxHeight: 240}}>{d.list}</box>
+			             <visible if={torrentFiles != nil}>{torrentFiles}</visible>
+			             <divider style={{Color: "theme.border"}} />
+			             <d.opts.View single={len(d.entries) == 1} hasHTTP={hasHTTP} hasTorrent={hasTorrent} />
+		             </stack>}
+		       buttons={[]giode.Element{d.cancel, d.add}}
+	       />
+}
+
+// Layout draws the dialog while open.
+func (d *Dialog) Layout(gtx giode.Context) giode.Dimensions { return d.dlg.Layout(gtx) }

@@ -6,7 +6,12 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"github.com/godownload/godownload/internal/model"
-	"github.com/godownload/godownload/ui/components"
+	"github.com/godownload/godownload/ui/components/details"
+	"github.com/godownload/godownload/ui/components/downloads"
+	"github.com/godownload/godownload/ui/components/shared"
+	"github.com/godownload/godownload/ui/components/sidebar"
+	"github.com/godownload/godownload/ui/components/status"
+	"github.com/godownload/godownload/ui/components/toolbar"
 	"github.com/godownload/godownload/ui/dialogs"
 	"github.com/godownload/godownload/ui/state"
 	"github.com/godownload/godownload/ui/theme"
@@ -15,12 +20,12 @@ import (
 // Root is the whole window.
 type Root struct {
 	s        *state.State
-	title    *components.MacTitleBar
-	themeBtn *components.ToolButton
-	sidebar  *components.Sidebar
-	toolbar  *components.Toolbar
-	list     *components.DownloadList
-	details  *components.DetailsPanel
+	title    *shared.MacTitleBar
+	themeBtn *shared.ToolButton
+	sidebar  *sidebar.Sidebar
+	toolbar  *toolbar.Toolbar
+	list     *downloads.List
+	details  *details.Panel
 	dialogs  *dialogs.Set
 
 	release  func() // ends the keep-awake request
@@ -30,13 +35,13 @@ type Root struct {
 // NewRoot builds the window's components and dialogs once.
 func NewRoot(s *state.State) *Root {
 	r := &Root{s: s}
-	r.themeBtn = components.NewToolButton(themeIcon(), "Light or dark", r.toggleTheme)
-	r.title = components.NewMacTitleBar(s.App)
-	r.sidebar = components.NewSidebar(s)
-	r.toolbar = components.NewToolbar(s, r.themeBtn)
-	r.list = components.NewDownloadList(s)
-	r.details = components.NewDetailsPanel(s)
-	r.dialogs = dialogs.NewSet(s)
+	r.themeBtn = <shared.NewToolButton icon={themeIcon()} tip="Light or dark" onClick={r.toggleTheme} />
+	r.title = <shared.NewMacTitleBar app={s.App} />
+	r.sidebar = <sidebar.NewSidebar s={s} />
+	r.toolbar = <toolbar.NewToolbar s={s} extra={[]giode.Element{r.themeBtn}} />
+	r.list = <downloads.NewList s={s} />
+	r.details = <details.NewPanel s={s} />
+	r.dialogs = <dialogs.NewSet s={s} />
 	return r
 }
 
@@ -92,7 +97,7 @@ func (r *Root) View() giode.Element {
 			       {main}
 		       </row>
 		       <divider style={{Color: "theme.border"}} />
-		       {components.StatusBar(r.s)}
+		       <status.Bar s={r.s} />
 		       {r.dialogs}
 		       {r.s.Toasts}
 	       </stack>

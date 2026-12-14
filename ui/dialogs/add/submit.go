@@ -10,7 +10,7 @@ import (
 	"github.com/godownload/godownload/internal/model"
 )
 
-func (d *AddDialog) submit() {
+func (d *Dialog) submit() {
 	// A web link still being checked may turn out to be a .torrent; wait for
 	// it. Magnet links may be added before their file list arrives (all
 	// files are wanted; the Files tab changes that later).

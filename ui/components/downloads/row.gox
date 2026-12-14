@@ -1,0 +1,136 @@
+package downloads
+
+import (
+	"time"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/internal/format"
+	"github.com/godownload/godownload/internal/model"
+	"github.com/godownload/godownload/ui/components/shared"
+	"github.com/godownload/godownload/ui/state"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+var (
+	rowHover    = giode.Mix("theme.text", "theme.background", 0.035)
+	rowSelected = theme.Selected
+)
+
+// Row is one download in the list. It is kept per download (see
+// List.row), so its press state and buttons survive between frames.
+type Row struct {
+	s       *state.State
+	it      model.Item
+	press   *giode.PressableElement
+	primary *giode.IconButtonElement
+	more    *giode.PressableElement
+}
+
+func newRow(s *state.State, menu *RowMenu, id string) *Row {
+	r := &Row{s: s}
+	r.press = <Pressable
+		          content={r.content}
+		          onPrimaryClick={func(e giode.ClickEvent) {
+			          s.Sel.Click(id, e.Ctrl(), e.Shift(), s.VisibleIDs())
+			          s.Focus(id)
+		          }}
+		          onDoubleClick={func(giode.ClickEvent) { r.open() }}
+		          onSecondaryClick={func(e giode.ClickEvent) {
+			          s.Sel.Ensure(id)
+			          s.Focus(id)
+			          menu.OpenAt(e)
+		          }}
+	          />
+	r.primary = <IconButton
+		            icon={<theme.Icon name="pause" size={16} c="" />}
+		            style={{
+			            Color: "theme.text", Background: "theme.text", BorderRadius: 8, Width: 30, Height: 30,
+		            }}
+		            variant={giode.IconButtonGhost}
+		            onClick={r.togglePrimary}
+	            />
+	r.more = <Pressable
+		         content={func(p giode.PressState) giode.Element {
+			         bg := giode.Color("transparent")
+			         if p.Hovered {
+				         bg = rowHover
+			         }
+			         return <box style={{Width: 30, Height: 30, BorderRadius: 8, Background: bg,
+				                Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+				                <theme.Icon name="more" size={16} c="theme.muted" />
+			                </box>
+		         }}
+		         label="More"
+		         onClick={func(e giode.ClickEvent) {
+			         s.Sel.Ensure(id)
+			         s.Focus(id)
+			         menu.OpenAt(e)
+		         }}
+	         />
+	return r
+}
+
+func (r *Row) content(p giode.PressState) giode.Element {
+	it := r.it
+	bg := giode.Color("transparent")
+	switch {
+	case r.s.Sel.Has(it.ID):
+		bg = rowSelected
+	case p.Hovered:
+		bg = rowHover
+	}
+	fraction := 0.0
+	if it.Size > 0 {
+		fraction = float64(it.Done) / float64(it.Size)
+	}
+	if it.Status.Finished() {
+		fraction = 1
+	}
+	return <row style={{
+		       Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap, Gap: 0,
+		       Padding: giode.SymmetricInset(rowInset, 9), Background: bg, BorderRadius: 10,
+	       }}>
+		       <box style={{Padding: giode.Inset{Right: 12}}}>
+			       <shared.FileBadge c={it.Category} torrent={it.Kind == model.KindTorrent} />
+		       </box>
+		       <stack style={{FlexGrow: 1, Gap: 4, Padding: giode.Inset{Right: 12}}}>
+			       <text props={it.Name} style={theme.Ellipsis(giode.Styles{FontSize: theme.SizeBody, FontWeight: giode.FontWeightMedium, Color: "theme.text"})} />
+			       <StatusLine it={it} />
+		       </stack>
+		       <cell width={colSize}>
+			       <text props={shared.SizeOrUnknown(it.Size)} style={theme.Muted(theme.SizeSmall)} />
+		       </cell>
+		       <cell width={colProgress}>
+			       <stack style={{Gap: 5, Width: -1}}>
+				       <shared.ProgressBar fraction={fraction} blocks={it.Blocks} color={theme.StatusColor(it.Status)} height={6} />
+				       <text props={format.Percent(it.Done, it.Size)} style={theme.Muted(theme.SizeCaption)} />
+			       </stack>
+		       </cell>
+		       <cell width={colSpeed}>
+			       <speedCell it={it} />
+		       </cell>
+		       <cell width={colETA}>
+			       <text props={shared.ETAText(it)} style={theme.Muted(theme.SizeSmall)} />
+		       </cell>
+		       <cell width={colAdded}>
+			       <text props={format.Ago(it.AddedAt, time.Now())} style={theme.Muted(theme.SizeSmall)} />
+		       </cell>
+		       <row style={{Width: colActions, Gap: 2, Justify: giode.JustifyEnd, Wrap: giode.WrapNoWrap}}>
+			       {r.primary}
+			       {r.more}
+		       </row>
+	       </row>
+}
+
+// Layout draws the row.
+func (r *Row) Layout(gtx giode.Context) giode.Dimensions {
+	icon, label := r.primaryIcon()
+	r.primary.Icon(<theme.Icon name={icon} size={16} c="" />)
+	r.primary.Label(label)
+	r.press.Label(r.it.Name)
+	view := <box style={{Padding: giode.SymmetricInset(8, 1), Width: -1}}>
+		        {r.press}
+	        </box>
+	return view.Layout(gtx)
+}

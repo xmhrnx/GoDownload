@@ -1,0 +1,26 @@
+package downloads
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/ui/listmodel"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+func (h *Header) title(k listmodel.SortKey, title string, hovered bool) giode.Element {
+	active := h.s.Sort.Key == k
+	color := giode.Color("theme.muted")
+	if active || hovered {
+		color = "theme.text"
+	}
+	arrow := "chevron-up"
+	if h.s.Sort.Desc {
+		arrow = "chevron-down"
+	}
+	return <row style={{Gap: 4, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <text props={title} style={{FontSize: theme.SizeSmall, FontWeight: giode.FontWeightMedium, Color: color}} />
+		       <visible if={active}>
+			       <theme.Icon name={arrow} size={12} c="theme.primary" />
+		       </visible>
+	       </row>
+}

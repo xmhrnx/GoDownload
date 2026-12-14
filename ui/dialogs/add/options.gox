@@ -1,0 +1,123 @@
+package add
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/internal/manager"
+	"github.com/godownload/godownload/internal/model"
+	"github.com/godownload/godownload/ui/components/fields"
+	"github.com/godownload/godownload/ui/state"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// Options are the add dialog's choices: where to save, the category, how
+// many connections, a checksum, when to start and whether to seed.
+type Options struct {
+	s        *state.State
+	folder   *fields.FolderField
+	category *giode.SelectElement
+	conns    *giode.NumberInputElement
+	checksum *giode.InputElement
+	start    *giode.SegmentedElement
+	seed     *giode.SwitchElement
+	// picked is set once the user chooses a folder, which then stays put.
+	picked bool
+	// auto is the category guessed from the links.
+	auto model.Category
+}
+
+// NewOptions creates the controls.
+func NewOptions(s *state.State) *Options {
+	o := &Options{s: s}
+	o.folder = <fields.NewFolderField s={s} onPick={func(string) { o.picked = true }} />
+	opts := []string{"Automatic"}
+	for _, c := range model.Categories {
+		opts = append(opts, c.Title())
+	}
+	o.category = <Input.Select style={theme.Field} options={opts} onChange={func(int) { o.suggestFolder() }} />
+	o.conns = <Input.Number value={8} style={{Width: 130}} range={1, 32} step={1} decimals={0} />
+	st := theme.Field
+	st.Padding = giode.SymmetricInset(10, 8)
+	o.checksum = <Input.Text placeholder="Optional: SHA-256, SHA-1 or MD5 to verify the file" style={st} />
+	o.start = <Input.Segmented
+		          options={[]string{"Start now", "Add paused", "On schedule"}}
+		          styles={{FontSize: theme.SizeSmall}}
+	          />
+	o.seed = <Input.Switch label="Seed after downloading" style={{FontSize: theme.SizeBody, Color: "theme.text"}} />
+	return o
+}
+
+// Reset prepares the options for a new set of links.
+func (o *Options) Reset() {
+	st := o.s.M.Settings()
+	o.picked = false
+	o.auto = ""
+	o.category.SetSelected(0)
+	o.conns.SetValue(float64(st.Connections))
+	o.checksum.SetText("")
+	o.start.SetSelected(0)
+	o.seed.SetChecked(st.SeedByDefault)
+	o.folder.SetPath(st.BaseDir)
+}
+
+// SetAuto records the category the links look like and updates the folder.
+func (o *Options) SetAuto(c model.Category) {
+	o.auto = c
+	o.suggestFolder()
+}
+
+// Category is the chosen category, or the guessed one on Automatic.
+func (o *Options) Category(guess model.Category) model.Category {
+	if i := o.category.Selected(); i > 0 {
+		return model.Categories[i-1]
+	}
+	return guess
+}
+
+func (o *Options) suggestFolder() {
+	if o.picked {
+		return
+	}
+	c := o.Category(o.auto)
+	if c == "" {
+		prefs := o.s.M.Settings()
+		o.folder.SetPath(prefs.BaseDir)
+		return
+	}
+	o.folder.SetPath(o.s.M.DirFor(c))
+}
+
+// Dir is where a download of category c goes: the picked folder, or that
+// category's folder when several kinds of files are added at once.
+func (o *Options) Dir(c model.Category) string {
+	if o.picked || o.auto != "" || o.category.Selected() > 0 {
+		return o.folder.Path()
+	}
+	return o.s.M.DirFor(c)
+}
+
+// StartMode is when the downloads begin.
+func (o *Options) StartMode() manager.StartMode { return manager.StartMode(o.start.Selected()) }
+
+// View lays out the options; checksum only for a single file, connections
+// only for web downloads, seeding only for torrents.
+func (o *Options) View(single, hasHTTP, hasTorrent bool) giode.Element {
+	return <stack style={{Gap: 14, Width: -1}}>
+		       <fields.Labeled label="Save to" control={o.folder} />
+		       <row style={{Gap: 16, Align: giode.AlignStart, Width: -1}}>
+			       <box style={{Width: 190}}>
+				       <fields.Labeled label="Category" control={o.category} />
+			       </box>
+			       <visible if={hasHTTP}>
+				       <fields.Labeled label="Connections" control={o.conns} />
+			       </visible>
+			       <visible if={hasTorrent}>
+				       <box style={{Width: 240, Padding: giode.Inset{Top: 18}}}>{o.seed}</box>
+			       </visible>
+		       </row>
+		       <visible if={single && hasHTTP}>
+			       <fields.Labeled label="Checksum" control={o.checksum} />
+		       </visible>
+		       <fields.Labeled label="When" control={o.start} />
+	       </stack>
+}

@@ -1,0 +1,15 @@
+package sidebar
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (sb *Sidebar) entries() giode.Element {
+	return <stack style={{Gap: 2, Padding: giode.SymmetricInset(10, 0), Width: -1}}>
+		       {sb.all}
+		       <SectionLabel text="Categories" />
+		       {...sb.categories}
+		       <SectionLabel text="Status" />
+		       {...sb.statuses}
+	       </stack>
+}

@@ -6,7 +6,7 @@ import "github.com/xmhrnx/giode/v2"
 // in the sidebar's color, light or dark with the app's theme. Windows 11
 // takes every color; older Windows, macOS and X11 Linux the light or dark
 // appearance; on macOS the content runs under the title bar (see
-// components.MacTitleBar).
+// shared.MacTitleBar).
 var Frame = giode.NativeFrame{
 	Appearance:           giode.FrameAppearanceTheme,
 	TitleBar:             Sidebar,

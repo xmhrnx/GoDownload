@@ -1,0 +1,56 @@
+package downloads
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
+
+	"github.com/godownload/godownload/ui/listmodel"
+	"github.com/godownload/godownload/ui/state"
+)
+
+// Header is the row of sortable column titles above the list.
+type Header struct {
+	s    *state.State
+	cols map[listmodel.SortKey]*giode.PressableElement
+}
+
+// NewHeader creates the clickable column titles.
+func NewHeader(s *state.State) *Header {
+	h := &Header{s: s, cols: map[listmodel.SortKey]*giode.PressableElement{}}
+	titles := map[listmodel.SortKey]string{
+		listmodel.ByName: "Name", listmodel.BySize: "Size", listmodel.ByProgress: "Progress",
+		listmodel.BySpeed: "Speed", listmodel.ByETA: "Time left", listmodel.ByAdded: "Added",
+	}
+	for k, title := range titles {
+		h.cols[k] = <Pressable
+			            content={func(p giode.PressState) giode.Element {
+				            return <h.title k={k} title={title} hovered={p.Hovered} />
+			            }}
+			            label={"Sort by " + title}
+			            onClick={func(giode.ClickEvent) {
+				            s.Sort = s.Sort.Toggle(k)
+				            s.Relist()
+			            }}
+		            />
+	}
+	return h
+}
+
+// Layout draws the header.
+func (h *Header) Layout(gtx giode.Context) giode.Dimensions {
+	view := <row style={{
+		        Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap,
+		        Padding: giode.Inset{Left: 8 + rowInset + 50, Right: 8 + rowInset, Top: 6, Bottom: 8},
+	        }}>
+		        <box style={{FlexGrow: 1}}>
+			        {h.cols[listmodel.ByName]}
+		        </box>
+		        <cell width={colSize} child={h.cols[listmodel.BySize]} />
+		        <cell width={colProgress} child={h.cols[listmodel.ByProgress]} />
+		        <cell width={colSpeed} child={h.cols[listmodel.BySpeed]} />
+		        <cell width={colETA} child={h.cols[listmodel.ByETA]} />
+		        <cell width={colAdded} child={h.cols[listmodel.ByAdded]} />
+		        <box style={{Width: properties.Width(colActions)}} />
+	        </row>
+	return view.Layout(gtx)
+}

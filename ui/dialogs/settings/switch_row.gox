@@ -8,11 +8,10 @@ import (
 
 // switchRow is a setting that is on or off.
 func switchRow(sw giode.Element, help string) giode.Element {
-	kids := []giode.Element{sw}
-	if help != "" {
-		kids = append(kids, <text props={help} style={{FontSize: theme.SizeSmall, Color: "theme.muted", LineHeight: 17}} />)
-	}
 	return <stack style={{Gap: 2, Width: -1, Padding: giode.SymmetricInset(0, 6)}}>
-		       {...kids}
+		       {sw}
+		       <visible if={help != ""}>
+			       <text props={help} style={{FontSize: theme.SizeSmall, Color: "theme.muted", LineHeight: 17}} />
+		       </visible>
 	       </stack>
 }

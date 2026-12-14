@@ -1,0 +1,64 @@
+package torrent
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/internal/format"
+	"github.com/godownload/godownload/internal/model"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// FileList lists a torrent's files with a checkbox each, to choose
+// what to download; with progress, each file also shows how much is done.
+type FileList struct {
+	files    []model.TorrentFile
+	checks   []*giode.CheckboxElement
+	progress bool
+	onChange func([]model.FilePriority)
+	all      *giode.ButtonElement
+	none     *giode.ButtonElement
+	scroll   *giode.ScrollElement
+}
+
+// NewFileList creates the list; onChange gets the new priorities.
+func NewFileList(progress bool, onChange func([]model.FilePriority)) *FileList {
+	l := &FileList{progress: progress, onChange: onChange}
+	link := giode.Styles{Color: "theme.primary", FontSize: theme.SizeSmall, Padding: giode.SymmetricInset(6, 2)}
+	l.all = <button
+		        label="Select all"
+		        style={link}
+		        variant={giode.VariantGhost}
+		        onClick={func() { l.setAll(true) }}
+	        />
+	l.none = <button
+		         label="Select none"
+		         style={link}
+		         variant={giode.VariantGhost}
+		         onClick={func() { l.setAll(false) }}
+	         />
+	l.scroll = <Scroll
+		           content={l.rows}
+		           style={{ScrollBar: giode.ScrollBar{AutoHide: true, Width: 5}}}
+		           fitContent={true}
+	           />
+	return l
+}
+
+// Layout draws the list with its select-all controls and selected total.
+func (l *FileList) Layout(gtx giode.Context) giode.Dimensions {
+	n, size := l.selectedSize()
+	view := <stack style={{Gap: 6, Width: -1}}>
+		        <row style={{Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
+			        <text props={fmt.Sprintf("%d of %d files · %s", n, len(l.files), format.Bytes(size))} style={theme.Muted(theme.SizeSmall)} />
+			        <box style={{FlexGrow: 1}} />
+			        {l.all}
+			        {l.none}
+		        </row>
+		        <box style={{Width: -1, MaxHeight: 260}}>
+			        {l.scroll}
+		        </box>
+	        </stack>
+	return view.Layout(gtx)
+}

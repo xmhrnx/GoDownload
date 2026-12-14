@@ -1,0 +1,106 @@
+package schedule
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/internal/model"
+	"github.com/godownload/godownload/ui/components/shared"
+	"github.com/godownload/godownload/ui/state"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// Dialog manages schedules: when queued downloads run, at what
+// speed, and what the computer does afterwards.
+type Dialog struct {
+	s       *state.State
+	open    bool
+	dlg     *giode.DialogElement
+	list    []model.Schedule
+	current int
+	editor  *Editor
+	addBtn  *giode.ButtonElement
+	delBtn  *giode.ButtonElement
+	cancel  *giode.ButtonElement
+	save    *giode.ButtonElement
+}
+
+// NewDialog creates the dialog.
+func NewDialog(s *state.State) *Dialog {
+	d := &Dialog{s: s, editor: <NewEditor />}
+	d.addBtn = <button
+		           label="New schedule"
+		           style={theme.QuietButton}
+		           icon={<theme.Icon name="plus" size={14} c="" />}
+		           onClick={d.add}
+	           />
+	d.delBtn = <button
+		           label="Delete"
+		           style={{Color: "theme.danger", FontSize: theme.SizeBody}}
+		           variant={giode.VariantGhost}
+		           onClick={d.remove}
+	           />
+	d.cancel = <button
+		           label="Cancel"
+		           style={theme.QuietButton}
+		           onClick={func() { d.open = false }}
+	           />
+	d.save = <button
+		         label="Save"
+		         style={theme.PrimaryButton}
+		         onClick={d.apply}
+	         />
+	d.dlg = <Dialog open={&d.open} content={d.content} style={shared.DialogStyles(780)} top={60} />
+	return d
+}
+
+// Open shows the saved schedules.
+
+func (d *Dialog) waiting() int {
+	n := 0
+	for _, it := range d.s.Items {
+		if it.Scheduled && !it.Status.Finished() {
+			n++
+		}
+	}
+	return n
+}
+
+func (d *Dialog) content() giode.Element {
+	left := []giode.Element{}
+	for _, s := range d.list {
+		left = append(left, <d.scheduleButton id={s.ID} />)
+	}
+	left = append(left, <box style={{Padding: giode.Inset{Top: 8}}}>
+		                    {d.addBtn}
+	                    </box>)
+	var right giode.Element = <text style={theme.Muted(theme.SizeBody)}>No schedules.</text>
+	if d.current >= 0 {
+		right = <stack style={{Gap: 10, Width: -1}}>
+			        {d.editor}
+			        <row style={{Width: -1, Justify: giode.JustifyEnd}}>
+				        {d.delBtn}
+			        </row>
+		        </stack>
+	}
+	body := <row style={{Gap: 20, Width: -1, Align: giode.AlignStart, Wrap: giode.WrapNoWrap}}>
+		        <stack style={{Width: 200, Gap: 4}}>
+			        {...left}
+		        </stack>
+		        <box style={{Width: 1, Height: 380, Background: "theme.border"}} />
+		        <box style={{FlexGrow: 1}}>
+			        {right}
+		        </box>
+	        </row>
+	return <shared.DialogFrame
+		       icon="calendar"
+		       title="Scheduler"
+		       subtitle={fmt.Sprintf("%d downloads waiting for a schedule", d.waiting())}
+		       body={body}
+		       buttons={[]giode.Element{d.cancel, d.save}}
+	       />
+}
+
+// Layout draws the dialog while open.
+func (d *Dialog) Layout(gtx giode.Context) giode.Dimensions { return d.dlg.Layout(gtx) }

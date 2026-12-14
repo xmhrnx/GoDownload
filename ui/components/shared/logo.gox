@@ -1,0 +1,18 @@
+// Package shared holds GoDownload's reusable UI pieces, one per file.
+package shared
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
+
+	"github.com/godownload/godownload/assets"
+)
+
+var logoImage = assets.Logo()
+
+// Logo is the app icon at size dp.
+func Logo(size int) giode.Element {
+	return <image image={logoImage} style={{
+		       Width: properties.Width(size), Height: properties.Height(size), Fit: giode.FitContain,
+	       }} />
+}

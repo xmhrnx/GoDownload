@@ -1,0 +1,110 @@
+package details
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/internal/model"
+	"github.com/godownload/godownload/ui/components/fields"
+	"github.com/godownload/godownload/ui/components/torrent"
+	"github.com/godownload/godownload/ui/state"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// Options are the settings of one download: its speed limit and
+// connections, or for a torrent, seeding and its upload limit.
+type Options struct {
+	s       *state.State
+	id      string
+	limit   *fields.RateField
+	conns   *giode.NumberInputElement
+	seed    *giode.SwitchElement
+	upLimit *fields.RateField
+	ratio   *giode.NumberInputElement
+	// shown is the torrent setting the controls last showed, so changes
+	// made elsewhere (the list's menu) reach them.
+	shown model.TorrentOptions
+}
+
+// NewOptions creates the controls once; Sync loads a download into them.
+func NewOptions(s *state.State) *Options {
+	o := &Options{s: s}
+	o.limit = <fields.NewRateField width={140} onSet={func(v int64) { s.Notify(s.M.SetSpeedLimit(o.id, v)) }} />
+	o.conns = <Input.Number
+		          value={8}
+		          style={{Width: 130}}
+		          range={1, 32}
+		          step={1}
+		          decimals={0}
+		          onChange={func(v float64) { s.Notify(s.M.SetConnections(o.id, int(v))) }}
+	          />
+	o.seed = <Input.Switch
+		         label="Upload to other peers (seed)"
+		         style={{FontSize: theme.SizeBody, Color: "theme.text"}}
+		         onChange={func(on bool) { s.Notify(s.M.SetSeed(o.id, on)) }}
+	         />
+	o.upLimit = <fields.NewRateField width={140} onSet={func(v int64) { s.Notify(s.M.SetUploadLimit(o.id, v)) }} />
+	o.ratio = <Input.Number
+		          value={0}
+		          style={{Width: 130}}
+		          range={0, 100}
+		          step={0.5}
+		          decimals={1}
+		          onChange={func(v float64) {
+			          if it, ok := s.Item(o.id); ok && it.Torrent != nil {
+				          s.Notify(s.M.SetSeedGoal(o.id, v, it.Torrent.SeedMinutes))
+			          }
+		          }}
+	          />
+	return o
+}
+
+// Sync shows it's settings when the focused download changes, and updates
+// the torrent controls when their settings changed elsewhere.
+func (o *Options) Sync(it model.Item) {
+	if it.ID == o.id {
+		if t := it.Torrent; t != nil {
+			if t.Seed != o.shown.Seed {
+				o.seed.SetChecked(t.Seed)
+			}
+			if t.UploadLimit != o.shown.UploadLimit {
+				o.upLimit.Set(t.UploadLimit)
+			}
+			o.shown = *t
+		}
+		return
+	}
+	o.id = it.ID
+	o.limit.Set(it.SpeedLimit)
+	conns := it.MaxConnections
+	if conns <= 0 {
+		prefs := o.s.M.Settings()
+		conns = prefs.Connections
+	}
+	o.conns.SetValue(float64(conns))
+	if t := it.Torrent; t != nil {
+		o.shown = *t
+		o.seed.SetChecked(t.Seed)
+		o.upLimit.Set(t.UploadLimit)
+		o.ratio.SetValue(t.SeedRatio)
+	}
+}
+
+// View lays out the controls that apply to it.
+func (o *Options) View(it model.Item) giode.Element {
+	if it.Kind == model.KindTorrent && it.Torrent != nil {
+		return <row style={{Gap: 20, Align: giode.AlignEnd, Width: -1}}>
+			       <box style={{Padding: giode.Inset{Bottom: 8}}}>
+				       <torrent.SeedBadge t={it.Torrent} />
+			       </box>
+			       <fields.Labeled label="Upload limit (KB/s)" control={o.upLimit} />
+			       <fields.Labeled label="Stop seeding at ratio (0 = never)" control={o.ratio} />
+			       <box style={{Width: 240, Padding: giode.Inset{Bottom: 6}}}>
+				       {o.seed}
+			       </box>
+		       </row>
+	}
+	return <row style={{Gap: 20, Align: giode.AlignEnd, Width: -1}}>
+		       <fields.Labeled label="Speed limit (KB/s)" control={o.limit} />
+		       <fields.Labeled label="Connections" control={o.conns} />
+	       </row>
+}

@@ -1,0 +1,23 @@
+package details
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *Panel) body() giode.Element {
+	it := d.s.Detail
+	switch d.tab() {
+	case tabFiles:
+		return d.files
+	case tabPeers:
+		return <Peers peers={it.PeerList} />
+	case tabConnections:
+		return <Connections it={it} />
+	case tabLog:
+		return <Log lines={d.s.DetailLog} />
+	}
+	return <stack style={{Gap: 18, Width: -1}}>
+		       <d.options.View it={it} />
+		       <General it={it} />
+	       </stack>
+}

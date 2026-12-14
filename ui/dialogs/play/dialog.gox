@@ -1,0 +1,113 @@
+package play
+
+import (
+	"context"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/open"
+
+	"github.com/godownload/godownload/internal/model"
+	"github.com/godownload/godownload/internal/player"
+	"github.com/godownload/godownload/ui/components/shared"
+	"github.com/godownload/godownload/ui/state"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// Dialog streams a download to a media player while it downloads. It
+// asks which file when a torrent has several, and offers alternatives when
+// no player is installed.
+type Dialog struct {
+	s     *state.State
+	open  bool
+	dlg   *giode.DialogElement
+	id    string
+	files []model.TorrentFile
+	// choices are the playable files' indexes; picking shows them.
+	choices  []int
+	picking  bool
+	url      string
+	title    string
+	fileBtns []*giode.PressableElement
+	cancel   *giode.ButtonElement
+	browser  *giode.ButtonElement
+	copy     *giode.ButtonElement
+	goplay   *giode.ButtonElement
+}
+
+// NewDialog creates the dialog.
+func NewDialog(s *state.State) *Dialog {
+	d := &Dialog{s: s}
+	d.cancel = <button
+		           label="Close"
+		           style={theme.QuietButton}
+		           onClick={func() { d.open = false }}
+	           />
+	d.browser = <button
+		            label="Open in browser"
+		            style={theme.QuietButton}
+		            icon={<theme.Icon name="globe" size={15} c="" />}
+		            onClick={func() {
+			            d.open = false
+			            go func() {
+				            err := open.URL(context.Background(), s.App, d.url)
+				            s.App.Post(func() { s.Notify(err) })
+			            }()
+		            }}
+	            />
+	d.copy = <button
+		         label="Copy link"
+		         style={theme.QuietButton}
+		         icon={<theme.Icon name="copy" size={15} c="" />}
+		         onClick={func() {
+			         s.App.SetClipboard(d.url)
+			         s.Toasts.Show(giode.ToastInfo, "Stream link copied. Open it in any player that plays network streams.")
+		         }}
+	         />
+	d.goplay = <button
+		           label="Get GoPlay"
+		           style={theme.PrimaryButton}
+		           icon={<theme.Icon name="tv" size={15} c="#FFFFFF" />}
+		           onClick={func() {
+			           go func() {
+				           err := open.URL(context.Background(), s.App, player.GoPlayURL)
+				           s.App.Post(func() { s.Notify(err) })
+			           }()
+		           }}
+	           />
+	d.dlg = <Dialog open={&d.open} content={d.content} style={shared.DialogStyles(640)} />
+	return d
+}
+
+// Play starts streaming download id, asking which file if needed.
+
+func (d *Dialog) content() giode.Element {
+	if d.picking {
+		kids := make([]giode.Element, len(d.fileBtns))
+		for i, b := range d.fileBtns {
+			kids[i] = b
+		}
+		return <shared.DialogFrame
+			       icon="tv"
+			       title="Which file?"
+			       subtitle="This torrent has several media files."
+			       body={<stack style={{Gap: 6, Width: -1}}>
+				             {...kids}
+			             </stack>}
+			       buttons={[]giode.Element{d.cancel}}
+		       />
+	}
+	body := <stack style={{Gap: 10, Width: -1}}>
+		        <text props={"GoDownload streams " + d.title + " while it downloads, but couldn't find a media player to open it."} style={{FontSize: theme.SizeBody, Color: "theme.text", LineHeight: 19}} />
+		        <text style={{FontSize: theme.SizeBody, Color: "theme.muted", LineHeight: 19}}>GoPlay plays these streams and shows which parts have downloaded. VLC, mpv, IINA and others work too: choose one in Settings › Streaming, or copy the link into any player.</text>
+	        </stack>
+	return <shared.DialogFrame
+		       icon="tv"
+		       title="No media player found"
+		       subtitle=""
+		       body={body}
+		       buttons={[]giode.Element{d.cancel, d.copy, d.browser, d.goplay}}
+	       />
+}
+
+// Layout draws the dialog while open.
+func (d *Dialog) Layout(gtx giode.Context) giode.Dimensions { return d.dlg.Layout(gtx) }

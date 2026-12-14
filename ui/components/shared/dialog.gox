@@ -1,0 +1,42 @@
+package shared
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
+
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// DialogFrame lays out a dialog: an icon and title, the body, and the
+// buttons right-aligned at the bottom.
+func DialogFrame(icon, title, subtitle string, body giode.Element, buttons ...giode.Element) giode.Element {
+	return <stack style={{Gap: 18, Width: -1}}>
+		       <row style={{Gap: 12, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
+			       <box style={{Width: 36, Height: 36, BorderRadius: 10, Background: theme.Selected,
+				       Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+				       <theme.Icon name={icon} size={18} c="theme.primary" />
+			       </box>
+			       <stack style={{Gap: 2, FlexGrow: 1}}>
+				       <text props={title} style={theme.Strong(17)} />
+				       <visible if={subtitle != ""}>
+					       <text props={subtitle} style={theme.Muted(theme.SizeSmall)} />
+				       </visible>
+			       </stack>
+		       </row>
+		       {body}
+		       <row style={{Gap: 8, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
+			       <box style={{FlexGrow: 1}} />
+			       {...buttons}
+		       </row>
+	       </stack>
+}
+
+// DialogStyles is the panel look shared by every dialog, width in dp.
+func DialogStyles(width int) giode.Styles {
+	return giode.Styles{
+		Background: "theme.surface", BorderRadius: 16, Width: properties.Width(width),
+		BorderWidth: 1, BorderColor: "theme.border",
+		BoxShadow: giode.BoxShadow{Y: 18, Blur: 48, Color: "#00000070"},
+		Padding:   giode.UniformInset(22),
+	}
+}

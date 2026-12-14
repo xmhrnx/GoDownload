@@ -13,7 +13,7 @@ import (
 
 // Open shows the dialog with text (links) filled in; with links found it goes
 // straight to reviewing them.
-func (d *AddDialog) Open(text string) {
+func (d *Dialog) Open(text string) {
 	found := links.Find(text)
 	if len(found) == 0 {
 		d.reset()
@@ -31,7 +31,7 @@ func (d *AddDialog) Open(text string) {
 
 // Review shows links (from the browser, a paste or a .torrent file) for the
 // user to confirm.
-func (d *AddDialog) Review(in []Incoming) {
+func (d *Dialog) Review(in []Incoming) {
 	d.reset()
 	d.open = true
 	for _, i := range in {
@@ -46,7 +46,7 @@ func (d *AddDialog) Review(in []Incoming) {
 }
 
 // PickTorrent opens a .torrent file from disk.
-func (d *AddDialog) PickTorrent() {
+func (d *Dialog) PickTorrent() {
 	go func() {
 		picked, err := files.Pick(context.Background(), d.s.App, files.PickOptions{Types: []string{"torrent", "application/x-bittorrent"}, Multiple: true})
 		var in []Incoming
@@ -77,7 +77,7 @@ func (d *AddDialog) PickTorrent() {
 	}()
 }
 
-func (d *AddDialog) reset() {
+func (d *Dialog) reset() {
 	if d.stop != nil {
 		d.stop()
 	}
@@ -87,14 +87,14 @@ func (d *AddDialog) reset() {
 	d.opts.Reset()
 }
 
-func (d *AddDialog) close() {
+func (d *Dialog) close() {
 	d.open = false
 	if d.stop != nil {
 		d.stop()
 	}
 }
 
-func (d *AddDialog) continueWithText() {
+func (d *Dialog) continueWithText() {
 	if len(links.Find(d.text.Text())) == 0 {
 		d.text.Invalid("No links found. Paste a web address, a magnet link or an info hash.")
 		return
@@ -105,7 +105,7 @@ func (d *AddDialog) continueWithText() {
 
 // probed runs when an entry's check finishes: once all agree on a category,
 // the folder follows it.
-func (d *AddDialog) probed() {
+func (d *Dialog) probed() {
 	if len(d.entries) == 1 && d.name.Text() == d.autoName {
 		d.autoName = d.entries[0].name()
 		d.name.SetText(d.autoName)

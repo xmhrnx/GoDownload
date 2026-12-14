@@ -1,0 +1,19 @@
+package main
+
+import (
+	"time"
+
+	"github.com/godownload/godownload/ui"
+	"github.com/godownload/godownload/ui/state"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (g *goDownload) createWindow() {
+	toasts := <Toaster placement={giode.ToastBottomEnd} duration={5 * time.Second} max={4} inset={giode.Inset{Bottom: 36, Right: 8}} />
+	g.st = state.New(g.app, g.m, g.srv, toasts)
+	g.root = <ui.NewRoot s={g.st} />
+}
+
+func (g *goDownload) view() giode.Element {
+	return <g.root.View />
+}

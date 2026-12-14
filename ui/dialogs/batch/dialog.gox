@@ -1,0 +1,108 @@
+package batch
+
+import (
+	"fmt"
+	"net/url"
+	"path"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/ui/components/shared"
+	"github.com/godownload/godownload/ui/dialogs/add"
+	"github.com/godownload/godownload/ui/state"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// Dialog picks which of many links to download, for "download all
+// links on this page" from the browser.
+type Dialog struct {
+	s      *state.State
+	open   bool
+	dlg    *giode.DialogElement
+	items  []add.Incoming
+	checks []*giode.CheckboxElement
+	filter *giode.InputElement
+	scroll *giode.ScrollElement
+	title  string
+	cancel *giode.ButtonElement
+	all    *giode.ButtonElement
+	none   *giode.ButtonElement
+	add    *giode.ButtonElement
+}
+
+// NewDialog creates the dialog.
+func NewDialog(s *state.State) *Dialog {
+	d := &Dialog{s: s}
+	st := theme.Field
+	st.Padding = giode.SymmetricInset(10, 7)
+	d.filter = <Input.Text placeholder="Filter: zip mp4 pdf…" style={st} onChange={func(string) {}} />
+	d.scroll = <Scroll content={d.rows} style={{ScrollBar: giode.ScrollBar{AutoHide: true, Width: 5}}} />
+	link := giode.Styles{Color: "theme.primary", FontSize: theme.SizeSmall, Padding: giode.SymmetricInset(6, 2)}
+	d.all = <button
+		        label="Select shown"
+		        style={link}
+		        variant={giode.VariantGhost}
+		        onClick={func() { d.setShown(true) }}
+	        />
+	d.none = <button
+		         label="Clear"
+		         style={link}
+		         variant={giode.VariantGhost}
+		         onClick={func() { d.setShown(false) }}
+	         />
+	d.cancel = <button
+		           label="Cancel"
+		           style={theme.QuietButton}
+		           onClick={func() { d.open = false }}
+	           />
+	d.add = <button
+		        label="Download selected"
+		        style={theme.PrimaryButton}
+		        onClick={d.submit}
+	        />
+	d.dlg = <Dialog open={&d.open} content={d.content} style={shared.DialogStyles(640)} top={60} />
+	return d
+}
+
+// Open shows links from a page titled title.
+
+func (d *Dialog) content() giode.Element {
+	selected := 0
+	for i, cb := range d.checks {
+		if cb.Checked() && d.shown(i) {
+			selected++
+		}
+	}
+	body := <stack style={{Gap: 10, Width: -1}}>
+		        <row style={{Gap: 8, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
+			        <box style={{FlexGrow: 1}}>
+				        {d.filter}
+			        </box>
+			        {d.all}
+			        {d.none}
+		        </row>
+		        <box style={{Width: -1, Height: 340}}>
+			        {d.scroll}
+		        </box>
+		        <text props={fmt.Sprintf("%d selected · files go to their category folders", selected)} style={theme.Muted(theme.SizeSmall)} />
+	        </stack>
+	return <shared.DialogFrame
+		       icon="list-check"
+		       title="Download links"
+		       subtitle={d.title}
+		       body={body}
+		       buttons={[]giode.Element{d.cancel, d.add}}
+	       />
+}
+
+// linkPlace is where a link points: its host and folder.
+func linkPlace(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return raw
+	}
+	return u.Host + path.Dir(u.Path)
+}
+
+// Layout draws the dialog while open.
+func (d *Dialog) Layout(gtx giode.Context) giode.Dimensions { return d.dlg.Layout(gtx) }

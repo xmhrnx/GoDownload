@@ -4,7 +4,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"github.com/godownload/godownload/internal/model"
-	"github.com/godownload/godownload/ui/components"
+	"github.com/godownload/godownload/ui/components/fields"
 	"github.com/godownload/godownload/ui/state"
 	"github.com/godownload/godownload/ui/theme"
 )
@@ -22,11 +22,14 @@ type generalSettings struct {
 func newGeneralSettings(s *state.State) *generalSettings {
 	return &generalSettings{
 		s:         s,
-		theme:     giode.Input.Segmented("System", "Light", "Dark").Styles(giode.Styles{FontSize: theme.SizeSmall, Width: 240}),
-		tray:      components.NewSwitch("Keep running in the tray when closed"),
-		login:     components.NewSwitch("Start GoDownload when I sign in"),
-		notify:    components.NewSwitch("Notify me when downloads finish"),
-		clipboard: components.NewSwitch("Offer to download links I copy"),
+		theme:     <Input.Segmented
+			           options={[]string{"System", "Light", "Dark"}}
+			           styles={{FontSize: theme.SizeSmall, Width: 240}}
+		           />,
+		tray:      <fields.NewSwitch label="Keep running in the tray when closed" />,
+		login:     <fields.NewSwitch label="Start GoDownload when I sign in" />,
+		notify:    <fields.NewSwitch label="Notify me when downloads finish" />,
+		clipboard: <fields.NewSwitch label="Offer to download links I copy" />,
 	}
 }
 
@@ -64,10 +67,20 @@ func (g *generalSettings) saveLogin() error {
 
 func (g *generalSettings) View() giode.Element {
 	return <stack style={{Gap: 4, Width: -1}}>
-		       {settingRow("Appearance", "System follows your computer's light or dark mode.", g.theme)}
-		       {switchRow(g.tray, "Closing the window keeps downloads and seeding going; quit from the tray icon.")}
-		       {switchRow(g.login, "")}
-		       {switchRow(g.notify, "")}
-		       {switchRow(g.clipboard, "When you copy a download link anywhere, GoDownload offers to download it.")}
+		       <settingRow
+			       label="Appearance"
+			       help="System follows your computer's light or dark mode."
+			       control={g.theme}
+		       />
+		       <switchRow
+			       sw={g.tray}
+			       help="Closing the window keeps downloads and seeding going; quit from the tray icon."
+		       />
+		       <switchRow sw={g.login} help="" />
+		       <switchRow sw={g.notify} help="" />
+		       <switchRow
+			       sw={g.clipboard}
+			       help="When you copy a download link anywhere, GoDownload offers to download it."
+		       />
 	       </stack>
 }

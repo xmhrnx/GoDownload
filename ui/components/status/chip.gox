@@ -1,0 +1,18 @@
+package status
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// statusChip is a small rounded label with an icon in the status bar.
+func statusChip(icon, text string, color giode.Color) giode.Element {
+	return <row style={{
+		       Align: giode.AlignCenter, Gap: 5, Padding: giode.SymmetricInset(8, 3),
+		       BorderRadius: 99, Background: theme.Raised, Wrap: giode.WrapNoWrap,
+	       }}>
+		       <theme.Icon name={icon} size={12} c={color} />
+		       <text props={text} style={{FontSize: theme.SizeCaption, Color: color}} />
+	       </row>
+}

@@ -1,0 +1,17 @@
+package sidebar
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// SectionLabel is a small uppercase heading above a group.
+func SectionLabel(text string) giode.Element {
+	return <box style={{Padding: giode.Inset{Left: 10, Top: 14, Bottom: 6}}}>
+		       <text props={text} style={{
+			       Color: "theme.muted", FontSize: theme.SizeCaption, FontWeight: giode.FontWeightSemiBold,
+			       TextTransform: giode.TextTransformUppercase,
+		       }} />
+	       </box>
+}

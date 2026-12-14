@@ -1,0 +1,127 @@
+package power
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/internal/model"
+	"github.com/godownload/godownload/internal/power"
+	"github.com/godownload/godownload/ui/components/shared"
+	"github.com/godownload/godownload/ui/state"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// countdown is how long the user has to cancel a power action.
+const countdown = 60 * time.Second
+
+// Dialog counts down before shutting down, restarting, sleeping or
+// signing out, so someone at the computer can cancel.
+type Dialog struct {
+	s      *state.State
+	open   bool
+	action model.PowerAction
+	title  string
+	ends   time.Time
+	timer  *time.Timer
+	quit   chan struct{}
+	dlg    *giode.DialogElement
+	cancel *giode.ButtonElement
+	now    *giode.ButtonElement
+}
+
+// NewDialog creates the dialog.
+func NewDialog(s *state.State) *Dialog {
+	d := &Dialog{s: s}
+	d.cancel = <button
+		           label="Cancel"
+		           style={theme.QuietButton}
+		           onClick={d.stop}
+	           />
+	d.now = <button
+		        label="Do it now"
+		        style={theme.DangerButton}
+		        onClick={d.fire}
+	        />
+	d.dlg = <Dialog open={&d.open} content={d.content} style={shared.DialogStyles(420)} dismissible={false} />
+	return d
+}
+
+// Start begins the countdown to action.
+func (d *Dialog) Start(action model.PowerAction, title string) {
+	if action == model.PowerQuitApp {
+		d.s.App.Quit()
+		return
+	}
+	d.stop()
+	d.action, d.title = action, title
+	now := time.Now()
+	d.ends = now.Add(countdown)
+	d.open = true
+	d.s.App.ShowWindow()
+	d.timer = time.AfterFunc(countdown, func() { d.s.App.Post(d.fire) })
+	d.quit = make(chan struct{})
+	go d.tick(d.quit)
+}
+
+// tick redraws once a second so the countdown moves.
+func (d *Dialog) tick(quit chan struct{}) {
+	t := time.NewTicker(time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-quit:
+			return
+		case <-t.C:
+			d.s.App.Post(func() {})
+		}
+	}
+}
+
+func (d *Dialog) stop() {
+	if d.timer != nil {
+		d.timer.Stop()
+		d.timer = nil
+		close(d.quit)
+	}
+	d.open = false
+}
+
+func (d *Dialog) fire() {
+	if !d.open {
+		return
+	}
+	action := d.action
+	d.stop()
+	if err := power.Perform(action); err != nil {
+		d.s.Notify(fmt.Errorf("couldn't %s: %w", action.Title(), err))
+	}
+}
+
+func (d *Dialog) content() giode.Element {
+	remaining := time.Until(d.ends)
+	rounded := remaining.Round(time.Second)
+	left := max(0, int(rounded.Seconds()))
+	body := <stack style={{Gap: 12, Width: -1, Align: giode.AlignCenter}}>
+		        <text props={fmt.Sprint(left)} style={{FontSize: 44, FontWeight: giode.FontWeightBold, Color: "theme.warning"}} />
+		        <text props={fmt.Sprintf("The computer will %s in %d seconds.", lower(d.action.Title()), left)} style={{FontSize: theme.SizeBody, Color: "theme.muted"}} />
+	        </stack>
+	return <shared.DialogFrame
+		       icon="power"
+		       title={d.title}
+		       subtitle=""
+		       body={body}
+		       buttons={[]giode.Element{d.cancel, d.now}}
+	       />
+}
+
+func lower(s string) string {
+	if s == "" {
+		return s
+	}
+	return string(s[0]+'a'-'A') + s[1:]
+}
+
+// Layout draws the dialog while open.
+func (d *Dialog) Layout(gtx giode.Context) giode.Dimensions { return d.dlg.Layout(gtx) }

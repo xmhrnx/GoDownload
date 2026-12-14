@@ -6,16 +6,16 @@ func (w *wizard) view() giode.Element {
 	var content giode.Element
 	switch w.step {
 	case welcome:
-		content = w.welcomePage()
+		content = <w.welcomePage />
 		w.next.Label("Continue")
 	case options:
-		content = w.optionsPage()
+		content = <w.optionsPage />
 		w.next.Label("Install")
 		if w.failure != nil {
 			w.next.Label("Try again")
 		}
 	case finished:
-		content = w.finishPage()
+		content = <w.finishPage />
 		w.next.Label("Finish")
 	}
 	if w.busy {
@@ -23,7 +23,7 @@ func (w *wizard) view() giode.Element {
 	}
 	w.next.Disabled(w.busy)
 	return <row style={{Width: "fill", Height: "fill", Wrap: "nowrap", Background: "#101421"}}>
-		       {w.brand()}
+		       <w.brand />
 		       <stack style={{FlexGrow: 1, Height: "fill", Padding: "36 34 28", Gap: 16}}>
 			       <visible if={w.failure == nil}>{content}</visible>
 			       <visible if={w.failure != nil}>

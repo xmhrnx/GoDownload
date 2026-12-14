@@ -1,0 +1,23 @@
+package details
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// Log shows a download's event log, newest last.
+func Log(lines []string) giode.Element {
+	if len(lines) == 0 {
+		return <text style={theme.Muted(theme.SizeBody)}>Nothing logged yet.</text>
+	}
+	kids := make([]giode.Element, len(lines))
+	for i, l := range lines {
+		kids[i] = <text props={l} style={{FontSize: theme.SizeSmall, Color: "theme.text", FontFamily: "Go Mono"}} />
+	}
+	return <SelectionArea key="download-log">
+		       <stack style={{Gap: 4, Width: -1}}>
+			       {...kids}
+		       </stack>
+	       </SelectionArea>
+}

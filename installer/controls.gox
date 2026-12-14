@@ -9,9 +9,8 @@ func (w *wizard) controls() {
 	w.back = <button style={secondary} onClick={func() { w.step = welcome; w.failure = nil }}>Back</button>
 	w.cancel = <button style={secondary} onClick={w.app.Quit}>Cancel</button>
 	check := giode.Styles{Color: "#E0E6FF", Background: "#7854FA", FontSize: 14}
-	w.open = giode.Input.Checkbox("Open GoDownload when I finish", check)
-	w.open.SetChecked(true)
-	w.torrents = giode.Input.Checkbox("Use GoDownload for magnet links and .torrent files", check)
-	w.desktop = giode.Input.Checkbox("Add a desktop shortcut", check)
-	w.login = giode.Input.Checkbox("Start GoDownload when I sign in", check)
+	w.open = <Input.Checkbox label="Open GoDownload when I finish" style={check} setChecked />
+	w.torrents = <Input.Checkbox label="Use GoDownload for magnet links and .torrent files" style={check} />
+	w.desktop = <Input.Checkbox label="Add a desktop shortcut" style={check} />
+	w.login = <Input.Checkbox label="Start GoDownload when I sign in" style={check} />
 }

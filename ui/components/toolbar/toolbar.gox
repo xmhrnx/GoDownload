@@ -1,0 +1,134 @@
+package toolbar
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/ui/components/shared"
+	"github.com/godownload/godownload/ui/listmodel"
+	"github.com/godownload/godownload/ui/state"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// Toolbar sits above the list: the view's title, search, actions on the
+// selection, and app-wide actions.
+type Toolbar struct {
+	s        *state.State
+	search   *giode.InputElement
+	resume   *shared.ToolButton
+	pause    *shared.ToolButton
+	play     *shared.ToolButton
+	folder   *shared.ToolButton
+	repair   *shared.ToolButton
+	remove   *shared.ToolButton
+	whenDone *WhenDoneMenu
+	schedule *shared.ToolButton
+	settings *shared.ToolButton
+	extra    []giode.Element
+}
+
+// NewToolbar creates the toolbar's controls once.
+// extra goes at the end, after the app-wide buttons (the theme switch).
+func NewToolbar(s *state.State, extra ...giode.Element) *Toolbar {
+	t := &Toolbar{s: s, extra: extra}
+	withSelection := func(fn func(ids []string)) func() {
+		return func() {
+			if ids := s.Selected(); len(ids) > 0 {
+				fn(ids)
+				return
+			}
+			s.Toasts.Show(giode.ToastInfo, "Select a download first")
+		}
+	}
+	first := func(fn func(id string)) func() {
+		return withSelection(func(ids []string) { fn(ids[0]) })
+	}
+	t.search = <Input.Text
+		           placeholder="Search downloads"
+		           style={{
+			           Background: "theme.surface", BorderColor: "theme.border", BorderRadius: 8,
+			           FontSize: theme.SizeBody, Width: 220, Padding: giode.SymmetricInset(10, 7),
+		           }}
+		           onChange={func(q string) {
+			           s.Filter.Query = q
+			           s.Relist()
+		           }}
+	           />
+	t.resume = <shared.NewToolButton
+		           icon="play"
+		           tip="Resume"
+		           onClick={withSelection(func(ids []string) { s.M.Resume(ids...) })}
+	           />
+	t.pause = <shared.NewToolButton
+		          icon="pause"
+		          tip="Pause"
+		          onClick={withSelection(func(ids []string) { s.M.Pause(ids...) })}
+	          />
+	t.play = <shared.NewToolButton
+		         icon="tv"
+		         tip="Play while downloading"
+		         onClick={first(func(id string) { s.Actions.Play(id) })}
+	         />
+	t.folder = <shared.NewToolButton icon="folder" tip="Show in folder" onClick={first(s.OpenFolder)} />
+	t.repair = <shared.NewToolButton
+		           icon="shield"
+		           tip="Check & repair"
+		           onClick={withSelection(func(ids []string) {
+			           for _, id := range ids {
+				           s.Notify(s.M.Repair(id))
+			           }
+		           })}
+	           />
+	t.remove = <shared.NewToolButton
+		           icon="trash"
+		           tip="Remove…"
+		           onClick={withSelection(func(ids []string) { s.Actions.Delete(ids) })}
+	           />
+	t.whenDone = <NewWhenDoneMenu s={s} />
+	t.schedule = <shared.NewToolButton icon="calendar" tip="Scheduler" onClick={func() { s.Actions.Scheduler() }} />
+	t.settings = <shared.NewToolButton icon="settings" tip="Settings" onClick={func() { s.Actions.Settings() }} />
+	return t
+}
+
+// Focus puts the cursor in the search field.
+func (t *Toolbar) Focus() { t.search.Focus() }
+
+func (t *Toolbar) title() string {
+	f := t.s.Filter
+	switch {
+	case f.Category != "":
+		return f.Category.Title()
+	case f.Status != listmodel.ShowAll:
+		return f.Status.Title()
+	default:
+		return "All downloads"
+	}
+}
+
+// Layout draws the toolbar.
+func (t *Toolbar) Layout(gtx giode.Context) giode.Dimensions {
+	view := <row style={{
+		        Align: giode.AlignCenter, Gap: 4, Padding: giode.Inset{Left: 20, Right: 12, Top: 12, Bottom: 10},
+		        Width: -1, Wrap: giode.WrapNoWrap,
+	        }}>
+		        <stack style={{Gap: 2, FlexGrow: 1}}>
+			        <text props={t.title()} style={{FontSize: theme.SizeHeading, FontWeight: giode.FontWeightBold, Color: "theme.text"}} />
+			        <text props={fmt.Sprintf("%d items", len(t.s.Visible))} style={theme.Muted(theme.SizeSmall)} />
+		        </stack>
+		        {t.search}
+		        <box style={{Width: 8}} />
+		        {t.resume}
+		        {t.pause}
+		        {t.play}
+		        {t.folder}
+		        {t.repair}
+		        {t.remove}
+		        <box style={{Width: 1, Height: 20, Background: "theme.border", Margin: giode.SymmetricInset(4, 0)}} />
+		        {t.whenDone}
+		        {t.schedule}
+		        {t.settings}
+		        {...t.extra}
+	        </row>
+	return view.Layout(gtx)
+}

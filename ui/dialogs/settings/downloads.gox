@@ -4,7 +4,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"github.com/godownload/godownload/internal/model"
-	"github.com/godownload/godownload/ui/components"
+	"github.com/godownload/godownload/ui/components/fields"
 	"github.com/godownload/godownload/ui/theme"
 )
 
@@ -13,7 +13,7 @@ type downloadSettings struct {
 	maxActive *giode.NumberInputElement
 	conns     *giode.NumberInputElement
 	retries   *giode.NumberInputElement
-	limit     *components.RateField
+	limit     *fields.RateField
 	limitVal  int64
 	ask       *giode.SwitchElement
 	proxy     *giode.InputElement
@@ -21,16 +21,16 @@ type downloadSettings struct {
 
 func newDownloadSettings() *downloadSettings {
 	d := &downloadSettings{
-		maxActive: components.NewNumber(1, 20, 1),
-		conns:     components.NewNumber(1, 32, 1),
-		retries:   components.NewNumber(0, 100, 1),
-		ask:       components.NewSwitch("Ask where to save downloads from the browser"),
+		maxActive: <fields.NewNumber min={1} max={20} step={1} />,
+		conns:     <fields.NewNumber min={1} max={32} step={1} />,
+		retries:   <fields.NewNumber min={0} max={100} step={1} />,
+		ask:       <fields.NewSwitch label="Ask where to save downloads from the browser" />,
 	}
-	d.limit = components.NewRateField(140, func(v int64) { d.limitVal = v })
+	d.limit = <fields.NewRateField width={140} onSet={func(v int64) { d.limitVal = v }} />
 	st := theme.Field
 	st.Padding = giode.SymmetricInset(10, 7)
 	st.Width = 260
-	d.proxy = giode.Input.Text("http://host:port or socks5://host:port", st)
+	d.proxy = <Input.Text placeholder="http://host:port or socks5://host:port" style={st} />
 	return d
 }
 
@@ -59,11 +59,30 @@ func (d *downloadSettings) Apply(st *model.Settings) error {
 
 func (d *downloadSettings) View() giode.Element {
 	return <stack style={{Gap: 4, Width: -1}}>
-		       {settingRow("Downloads at the same time", "More wait in the queue and start as others finish.", d.maxActive)}
-		       {settingRow("Connections per download", "Each file is split into parts fetched in parallel. 8 suits most servers; some allow fewer.", d.conns)}
-		       {settingRow("Speed limit (KB/s)", "For all downloads together. Empty for no limit; 2M is 2 MB/s.", d.limit)}
-		       {settingRow("Retries", "How often a broken connection is retried before the download fails.", d.retries)}
-		       {settingRow("Proxy", "Leave empty to use the system's.", d.proxy)}
-		       {switchRow(d.ask, "Off: downloads the browser sends start right away in their category folder.")}
+		       <settingRow
+			       label="Downloads at the same time"
+			       help="More wait in the queue and start as others finish."
+			       control={d.maxActive}
+		       />
+		       <settingRow
+			       label="Connections per download"
+			       help="Each file is split into parts fetched in parallel. 8 suits most servers; some allow fewer."
+			       control={d.conns}
+		       />
+		       <settingRow
+			       label="Speed limit (KB/s)"
+			       help="For all downloads together. Empty for no limit; 2M is 2 MB/s."
+			       control={d.limit}
+		       />
+		       <settingRow
+			       label="Retries"
+			       help="How often a broken connection is retried before the download fails."
+			       control={d.retries}
+		       />
+		       <settingRow label="Proxy" help="Leave empty to use the system's." control={d.proxy} />
+		       <switchRow
+			       sw={d.ask}
+			       help="Off: downloads the browser sends start right away in their category folder."
+		       />
 	       </stack>
 }

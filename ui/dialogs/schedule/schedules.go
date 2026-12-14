@@ -10,7 +10,7 @@ import (
 	"github.com/godownload/godownload/internal/model"
 )
 
-func (d *SchedulerDialog) Open() {
+func (d *Dialog) Open() {
 	d.list = append([]model.Schedule(nil), d.s.M.Settings().Schedules...)
 	d.current = -1
 	if len(d.list) == 0 {
@@ -21,7 +21,7 @@ func (d *SchedulerDialog) Open() {
 	d.open = true
 }
 
-func (d *SchedulerDialog) add() {
+func (d *Dialog) add() {
 	if !d.commit() {
 		return
 	}
@@ -37,7 +37,7 @@ func (d *SchedulerDialog) add() {
 	d.selectSchedule(len(d.list) - 1)
 }
 
-func (d *SchedulerDialog) remove() {
+func (d *Dialog) remove() {
 	if d.current < 0 {
 		return
 	}
@@ -49,7 +49,7 @@ func (d *SchedulerDialog) remove() {
 }
 
 // commit keeps the editor's changes to the current schedule.
-func (d *SchedulerDialog) commit() bool {
+func (d *Dialog) commit() bool {
 	if d.current < 0 || d.current >= len(d.list) {
 		return true
 	}
@@ -60,7 +60,7 @@ func (d *SchedulerDialog) commit() bool {
 	return ok
 }
 
-func (d *SchedulerDialog) selectSchedule(i int) {
+func (d *Dialog) selectSchedule(i int) {
 	if !d.commit() {
 		return
 	}
@@ -68,7 +68,7 @@ func (d *SchedulerDialog) selectSchedule(i int) {
 	d.editor.Load(d.list[i])
 }
 
-func (d *SchedulerDialog) apply() {
+func (d *Dialog) apply() {
 	if !d.commit() {
 		return
 	}
@@ -82,7 +82,7 @@ func (d *SchedulerDialog) apply() {
 	d.s.Toasts.Show(giode.ToastSuccess, "Schedules saved")
 }
 
-func (d *SchedulerDialog) index(id string) int {
+func (d *Dialog) index(id string) int {
 	for i, s := range d.list {
 		if s.ID == id {
 			return i

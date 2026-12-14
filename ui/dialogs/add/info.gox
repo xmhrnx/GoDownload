@@ -1,0 +1,39 @@
+package add
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/internal/format"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+func entryInfo(e *addEntry) giode.Element {
+	checking := "Checking the link…"
+	if e.torrent != nil {
+		checking = "Asking peers for the torrent's file list…"
+	}
+	size := "Unknown size"
+	if n := e.size(); n >= 0 {
+		size = format.Bytes(n)
+	}
+	icon, label, color := "alert", "Can't resume", giode.Color("theme.warning")
+	if e.torrent != nil {
+		icon, label, color = "magnet", "Torrent", "theme.primary"
+	} else if e.probed.Resumable {
+		icon, label, color = "check", "Resumable · multi-connection", "theme.success"
+	}
+	return <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <visible if={e.probing}>
+			       <Spinner style={{Width: 12, Height: 12, Color: "theme.primary"}} />
+			       <text props={checking} style={theme.Muted(theme.SizeSmall)} />
+		       </visible>
+		       <visible if={!e.probing && e.err != nil}>
+			       <theme.Icon name="alert" size={13} c="theme.danger" />
+			       <text props={e.err.Error()} style={theme.Ellipsis(giode.Styles{FontSize: theme.SizeSmall, Color: "theme.danger"})} />
+		       </visible>
+		       <visible if={!e.probing && e.err == nil}>
+			       <text props={size} style={theme.Muted(theme.SizeSmall)} />
+			       <chip icon={icon} text={label} color={color} />
+		       </visible>
+	       </row>
+}

@@ -1,0 +1,28 @@
+package downloads
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// EmptyState fills the list when it has nothing to show.
+func EmptyState(searching bool, add *giode.ButtonElement) giode.Element {
+	title, body := "No downloads yet", "Paste a link, drop a .torrent file here, or let the browser extension send downloads."
+	if searching {
+		title, body = "Nothing matches", "Try another search or filter."
+	}
+	return <stack style={{Width: -1, Height: -1, Align: giode.AlignCenter, Justify: giode.JustifyCenter, Gap: 10}}>
+		       <box style={{
+			       Width: 72, Height: 72, BorderRadius: 20, Background: theme.Raised,
+			       Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+		       }}>
+			       <theme.Icon name="inbox" size={32} c="theme.muted" />
+		       </box>
+		       <text props={title} style={theme.Strong(theme.SizeTitle)} />
+		       <text props={body} style={{Color: "theme.muted", FontSize: theme.SizeBody, MaxWidth: 340, TextAlign: giode.TextAlignCenter}} />
+		       <visible if={!searching}>
+			       <box style={{Padding: giode.Inset{Top: 6}}}>{add}</box>
+		       </visible>
+	       </stack>
+}

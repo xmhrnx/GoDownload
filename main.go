@@ -12,7 +12,6 @@ import (
 	"os"
 	"runtime/debug"
 	"sync/atomic"
-	"time"
 
 	"github.com/xmhrnx/giode/v2"
 
@@ -92,7 +91,7 @@ func run() error {
 	for _, t := range agentapi.Tools(g.readyManager) {
 		g.app.MCPTool(t)
 	}
-	return g.app.Run(func() giode.Element { return g.root.View() })
+	return g.app.Run(g.view)
 }
 
 func (g *goDownload) startup() {
@@ -127,10 +126,7 @@ func (g *goDownload) start() error {
 		return err
 	}
 
-	toasts := giode.Toaster().Placement(giode.ToastBottomEnd).Duration(5 * time.Second).Max(4).
-		Inset(giode.Inset{Bottom: 36, Right: 8})
-	g.st = state.New(g.app, g.m, g.srv, toasts)
-	g.root = ui.NewRoot(g.st)
+	g.createWindow()
 	g.m.Start()
 	g.ready.Store(g.m)
 	g.root.Start()

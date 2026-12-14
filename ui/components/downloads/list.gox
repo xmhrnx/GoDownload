@@ -1,0 +1,66 @@
+package downloads
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/ui/state"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// List is the header and the scrolling rows. Only rows on screen are
+// built, so long histories cost nothing.
+type List struct {
+	s      *state.State
+	header *Header
+	menu   *RowMenu
+	list   *giode.LazyListElement
+	add    *giode.ButtonElement
+}
+
+// NewList creates the list.
+func NewList(s *state.State) *List {
+	l := &List{s: s, header: <NewHeader s={s} />, menu: <NewRowMenu s={s} />}
+	l.list = <LazyList
+		         count={func() int { return len(s.Visible) }}
+		         key={func(i int) any { return s.Visible[i].ID }}
+		         item={l.row}
+		         style={{ScrollBar: giode.ScrollBar{AutoHide: true, Width: 6, Inset: 2}}}
+	         />
+	l.add = <button
+		        label="Add a download"
+		        style={theme.PrimaryButton}
+		        icon={<theme.Icon name="plus" size={16} c="#FFFFFF" />}
+		        onClick={func() { s.Actions.Add("") }}
+	        />
+	return l
+}
+
+func (l *List) row(i int) giode.Element {
+	it := l.s.Visible[i]
+	r := <giode.Keyed
+		     props={"download-row", it.ID, func() *Row { return <newRow s={l.s} menu={l.menu} id={it.ID} /> }}
+	     />
+	r.it = it
+	return r
+}
+
+// Layout draws the list.
+func (l *List) Layout(gtx giode.Context) giode.Dimensions {
+	if len(l.s.Visible) == 0 {
+		searching := l.s.Filter.Query != "" || len(l.s.Items) > 0
+		view := <box style={{Width: -1, Height: -1}}>
+			        <EmptyState searching={searching} add={l.add} />
+			        {l.menu}
+		        </box>
+		return view.Layout(gtx)
+	}
+	view := <stack style={{Width: -1, Height: -1}}>
+		        {l.header}
+		        <divider style={{Color: "theme.border"}} />
+		        <box style={{FlexGrow: 1, Width: -1, Padding: giode.Inset{Top: 4}}}>
+			        {l.list}
+		        </box>
+		        {l.menu}
+	        </stack>
+	return view.Layout(gtx)
+}

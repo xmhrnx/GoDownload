@@ -1,0 +1,67 @@
+package sidebar
+
+import (
+	"strconv"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// Item is one navigation entry: an icon, a label and a count.
+type Item struct {
+	press    *giode.PressableElement
+	icon     string
+	tint     giode.Color
+	label    string
+	count    func() int
+	selected func() bool
+}
+
+// NewItem creates an entry; count and selected are read every frame.
+func NewItem(icon string, tint giode.Color, label string, count func() int, selected func() bool, onClick func()) *Item {
+	it := &Item{icon: icon, tint: tint, label: label, count: count, selected: selected}
+	it.press = <Pressable content={it.content} label={label} onClick={func(giode.ClickEvent) { onClick() }} />
+	return it
+}
+
+func (it *Item) content(s giode.PressState) giode.Element {
+	sel := it.selected()
+	bg := giode.Color("transparent")
+	fg := giode.Color("theme.text")
+	iconColor := it.tint
+	switch {
+	case sel:
+		bg = theme.Selected
+		iconColor = "theme.primary"
+	case s.Hovered:
+		bg = theme.Raised
+	}
+	weight := giode.FontWeightNormal
+	if sel {
+		weight = giode.FontWeightSemiBold
+	}
+	n := it.count()
+	countText := ""
+	if n > 0 {
+		countText = strconv.Itoa(n)
+	}
+	return <row style={{
+		       Align:        giode.AlignCenter,
+		       Gap:          10,
+		       Padding:      giode.SymmetricInset(10, 7),
+		       Background:   bg,
+		       BorderRadius: 8,
+		       Width:        -1,
+		       Wrap:         giode.WrapNoWrap,
+	       }}>
+		       <theme.Icon name={it.icon} size={16} c={iconColor} />
+		       <box style={{FlexGrow: 1}}>
+			       <text props={it.label} style={theme.Ellipsis(giode.Styles{Color: fg, FontSize: theme.SizeBody, FontWeight: weight})} />
+		       </box>
+		       <text props={countText} style={theme.Muted(theme.SizeSmall)} />
+	       </row>
+}
+
+// Layout draws the entry.
+func (it *Item) Layout(gtx giode.Context) giode.Dimensions { return it.press.Layout(gtx) }

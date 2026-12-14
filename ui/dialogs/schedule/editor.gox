@@ -1,0 +1,125 @@
+package schedule
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/internal/format"
+	"github.com/godownload/godownload/internal/model"
+	"github.com/godownload/godownload/ui/components/fields"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// Editor edits one schedule's window, days, limits and power action.
+type Editor struct {
+	sched     model.Schedule
+	enabled   *giode.SwitchElement
+	name      *giode.InputElement
+	start     *giode.InputElement
+	stop      *giode.InputElement
+	days      *fields.DayPicker
+	maxActive *giode.NumberInputElement
+	limit     *fields.RateField
+	limitVal  int64
+	whenDone  *giode.SelectElement
+}
+
+// NewEditor creates the controls.
+func NewEditor() *Editor {
+	st := theme.Field
+	st.Padding = giode.SymmetricInset(10, 7)
+	tst := st
+	tst.Width = 110
+	e := &Editor{
+		enabled:   <fields.NewSwitch label="Enabled" />,
+		name:      <Input.Text placeholder="Name" style={st} />,
+		start:     <Input.Text placeholder="23:00" style={tst} />,
+		stop:      <Input.Text placeholder="Never" style={tst} />,
+		days:      <fields.NewDayPicker />,
+		maxActive: <fields.NewNumber min={0} max={20} step={1} />,
+	}
+	e.limit = <fields.NewRateField width={140} onSet={func(v int64) { e.limitVal = v }} />
+	opts := make([]string, len(model.PowerActions))
+	for i, a := range model.PowerActions {
+		opts[i] = a.Title()
+	}
+	e.whenDone = <Input.Select style={theme.Field} options={opts} />
+	return e
+}
+
+// Load shows s.
+func (e *Editor) Load(s model.Schedule) {
+	e.sched = s
+	e.enabled.SetChecked(s.Enabled)
+	e.name.SetText(s.Name)
+	e.start.SetText(format.Minutes(s.Start))
+	if s.Stop >= 0 {
+		e.stop.SetText(format.Minutes(s.Stop))
+	} else {
+		e.stop.SetText("")
+	}
+	e.days.Days = s.Days
+	e.maxActive.SetValue(float64(s.MaxActive))
+	e.limit.Set(s.SpeedLimit)
+	e.limitVal = s.SpeedLimit
+	for i, a := range model.PowerActions {
+		if a == s.WhenDone {
+			e.whenDone.SetSelected(i)
+		}
+	}
+}
+
+// Read returns the edited schedule, or false after marking what's wrong.
+func (e *Editor) Read() (model.Schedule, bool) {
+	s := e.sched
+	s.Enabled = e.enabled.Checked()
+	s.Name = e.name.Text()
+	start, err := format.ParseClock(e.start.Text())
+	if err != nil {
+		e.start.Invalid("HH:MM")
+		return s, false
+	}
+	e.start.Invalid("")
+	s.Start, s.Stop = start, -1
+	if t := e.stop.Text(); t != "" {
+		stop, err := format.ParseClock(t)
+		if err != nil {
+			e.stop.Invalid("HH:MM or empty")
+			return s, false
+		}
+		s.Stop = stop
+	}
+	e.stop.Invalid("")
+	s.Days = e.days.Days
+	s.MaxActive = int(e.maxActive.Value())
+	s.SpeedLimit = e.limitVal
+	s.WhenDone = model.PowerActions[e.whenDone.Selected()]
+	return s, true
+}
+
+// Layout draws the editor.
+func (e *Editor) Layout(gtx giode.Context) giode.Dimensions {
+	view := <stack style={{Gap: 14, Width: -1}}>
+		        <row style={{Gap: 16, Align: giode.AlignEnd, Width: -1, Wrap: giode.WrapNoWrap}}>
+			        <box style={{FlexGrow: 1}}>
+				        <fields.Labeled label="Name" control={e.name} />
+			        </box>
+			        <box style={{Width: 130, Padding: giode.Inset{Bottom: 6}}}>
+				        {e.enabled}
+			        </box>
+		        </row>
+		        <row style={{Gap: 16, Align: giode.AlignEnd}}>
+			        <fields.Labeled label="Start at" control={e.start} />
+			        <fields.Labeled label="Stop at (optional)" control={e.stop} />
+		        </row>
+		        <fields.Labeled label="On these days" control={e.days} />
+		        <row style={{Gap: 16, Align: giode.AlignEnd}}>
+			        <fields.Labeled label="Downloads at once (0 = setting)" control={e.maxActive} />
+			        <fields.Labeled label="Speed limit (KB/s)" control={e.limit} />
+		        </row>
+		        <box style={{Width: 260}}>
+			        <fields.Labeled label="When the scheduled downloads finish" control={e.whenDone} />
+		        </box>
+		        <text style={{FontSize: theme.SizeSmall, Color: "theme.muted", LineHeight: 17}}>Downloads added with “On schedule”, or moved there from their menu, start when the window opens and pause when it closes. A power action runs when they all finish, or at the stop time.</text>
+	        </stack>
+	return view.Layout(gtx)
+}

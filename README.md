@@ -139,10 +139,10 @@ The desktop UI uses Giode v2 and GOX. Install the CLI matching `go.mod` and put
 `$(go env GOPATH)/bin` on your PATH. Run these commands from the repository root.
 
 ```sh
-go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.20-alpha.1
+go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.22-alpha.1
 giode run                     # launch the app
 giode test -tags nosqlite ./...  # all packages, including GOX views
-giode fmt -check ui installer # check GOX formatting
+giode fmt -check .            # check GOX formatting
 giode build                   # build for this platform in dist/
 go run ./cmd/package          # build the app and the custom setup wizard
 ```
@@ -171,7 +171,8 @@ roughly 60 MB. On a machine with a GPU driver the totals are lower.
 ## Layout
 
 ```
-main.go                 wiring only
+main.go                 application startup
+window.gox              root view and toast host
 assets/                 app icon, tray icon
 internal/               the engine: no UI imports, unit tested
   httpdl/               multi-connection HTTP: block map, segments, resume, repair, stream reads
@@ -188,14 +189,30 @@ ui/                     Giode views in GOX, one component per file
   theme/                palette, Inter font, icons, shared styles
   state/                UI model and actions
   listmodel/            filtering, sorting, selection (tested)
-  components/           macOS title strip, sidebar, toolbar, list rows, details panel, …
-  dialogs/              remove, refresh link, play, power, upload limits
-    add/                new downloads and batch links
-    schedule/           scheduler and schedule editor
-    settings/           preferences and section views
+  components/
+    details/            panel, connections, options, log, peers and block map
+    downloads/          list, header, rows and context menu
+    fields/             form controls
+    shared/             common buttons, dialogs, progress and branding
+    sidebar/            filters and speed graph
+    status/             status bar and chips
+    toolbar/            search, actions and completion menu
+    torrent/            file selection and seeding controls
+  dialogs/
+    add/ batch/         new downloads and batch links
+    play/ power/        playback and power countdown
+    refresh/ remove/    refresh links and remove downloads
+    schedule/ settings/ scheduler and preferences
+    upload/             torrent upload limits
 extension/              the browser extension
 docs/STREAMING.md       the player protocol (for GoPlay and others)
 ```
+
+Keep each UI component in its own `.gox` file under its feature folder,
+such as `ui/components/details/connections.gox`. Create widgets and child
+components with GOX tags. Put styles, callbacks and initial values on the
+opening tag. Giode rejects method chains after a tag. Keep nonvisual logic
+and tests in `.go` files.
 
 Data lives in the user config folder (`~/.config/GoDownload`,
 `%AppData%\GoDownload`, `~/Library/Application Support/GoDownload`).

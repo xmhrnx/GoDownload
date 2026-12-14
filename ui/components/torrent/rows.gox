@@ -1,0 +1,13 @@
+package torrent
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (l *FileList) rows() giode.Element {
+	rows := make([]giode.Element, len(l.files))
+	for i, f := range l.files {
+		rows[i] = <fileRow file={f} check={l.checks[i]} progress={l.progress} />
+	}
+	return <stack style={{Width: -1}}>{...rows}</stack>
+}

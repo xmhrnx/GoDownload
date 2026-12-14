@@ -6,7 +6,7 @@ import (
 	"github.com/godownload/godownload/ui/theme"
 )
 
-func (d *SettingsDialog) navItem(i int, sec settingsSection, hovered bool) giode.Element {
+func (d *Dialog) navItem(i int, sec section, hovered bool) giode.Element {
 	bg, fg := giode.Color("transparent"), giode.Color("theme.text")
 	if i == d.current {
 		bg, fg = theme.Selected, "theme.primary"
@@ -15,7 +15,7 @@ func (d *SettingsDialog) navItem(i int, sec settingsSection, hovered bool) giode
 	}
 	return <row style={{Gap: 10, Align: giode.AlignCenter, Width: -1, Padding: giode.SymmetricInset(12, 8),
 		       Background: bg, BorderRadius: 8, Wrap: giode.WrapNoWrap}}>
-		       {theme.Icon(sec.Icon(), 16, fg)}
+		       <theme.Icon name={sec.Icon()} size={16} c={fg} />
 		       <text props={sec.Title()} style={{FontSize: theme.SizeBody, Color: fg, FontWeight: giode.FontWeightMedium}} />
 	       </row>
 }

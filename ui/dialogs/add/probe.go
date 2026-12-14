@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/godownload/godownload/internal/bt"
-	"github.com/godownload/godownload/ui/components"
 	"github.com/godownload/godownload/ui/state"
 )
 
@@ -31,7 +30,7 @@ func (e *addEntry) probe(ctx context.Context, s *state.State, done func()) {
 					return
 				}
 				e.torrent = &bt.Source{MetaInfo: data}
-				e.files = components.NewTorrentFileList(false, nil)
+				e.initFiles()
 				e.inspect(ctx, s, done)
 			})
 			return

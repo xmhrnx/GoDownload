@@ -6,8 +6,8 @@ import (
 	"github.com/godownload/godownload/internal/model"
 )
 
-// settingsSection is one page of the settings dialog.
-type settingsSection interface {
+// section is one page of the settings dialog.
+type section interface {
 	Title() string
 	Icon() string
 	Load(model.Settings)

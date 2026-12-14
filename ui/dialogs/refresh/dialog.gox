@@ -1,0 +1,89 @@
+package refresh
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/godownload/godownload/internal/links"
+	"github.com/godownload/godownload/internal/model"
+	"github.com/godownload/godownload/ui/components/shared"
+	"github.com/godownload/godownload/ui/state"
+	"github.com/godownload/godownload/ui/theme"
+)
+
+// Dialog replaces an expired link with a fresh one, keeping what
+// is already downloaded.
+type Dialog struct {
+	s      *state.State
+	open   bool
+	id     string
+	dlg    *giode.DialogElement
+	field  *giode.InputElement
+	cancel *giode.ButtonElement
+	save   *giode.ButtonElement
+}
+
+// NewDialog creates the dialog.
+func NewDialog(s *state.State) *Dialog {
+	d := &Dialog{s: s}
+	st := theme.Field
+	st.Padding = giode.SymmetricInset(10, 8)
+	d.field = <Input.Text
+		          placeholder="https://…"
+		          style={st}
+		          keyboard={giode.KeyboardURL}
+		          submit={func(string) { d.apply() }}
+	          />
+	d.cancel = <button
+		           label="Cancel"
+		           style={theme.QuietButton}
+		           onClick={func() { d.open = false }}
+	           />
+	d.save = <button
+		         label="Use this link"
+		         style={theme.PrimaryButton}
+		         onClick={d.apply}
+	         />
+	d.dlg = <Dialog open={&d.open} content={d.content} style={shared.DialogStyles(520)} />
+	return d
+}
+
+// Open asks for a new link for download id.
+func (d *Dialog) Open(id string) {
+	d.id = id
+	d.field.SetText("")
+	d.open = true
+	d.field.Focus()
+}
+
+func (d *Dialog) apply() {
+	found := links.Find(d.field.Text())
+	if len(found) == 0 || links.IsTorrent(found[0]) {
+		d.field.Invalid("Paste the file's new download link")
+		return
+	}
+	d.field.Invalid("")
+	d.open = false
+	d.s.Notify(d.s.M.UpdateURL(d.id, found[0], model.RequestHeaders{}))
+	d.s.Toasts.Show(giode.ToastInfo, "Link updated; the download continues where it left off")
+}
+
+func (d *Dialog) content() giode.Element {
+	name := ""
+	if it, ok := d.s.Item(d.id); ok {
+		name = it.Name
+	}
+	body := <stack style={{Gap: 10, Width: -1}}>
+		        <text style={{FontSize: theme.SizeBody, Color: "theme.muted", LineHeight: 19}}>Links from file hosts often expire. Start the download again in your browser, copy the new link, and paste it here. What's already downloaded is kept.</text>
+		        {d.field}
+	        </stack>
+	return <shared.DialogFrame
+		       icon="link"
+		       title="Refresh link"
+		       subtitle={name}
+		       body={body}
+		       buttons={[]giode.Element{d.cancel, d.save}}
+	       />
+}
+
+// Layout draws the dialog while open.
+func (d *Dialog) Layout(gtx giode.Context) giode.Dimensions { return d.dlg.Layout(gtx) }

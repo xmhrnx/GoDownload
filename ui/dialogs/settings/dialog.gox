@@ -3,47 +3,69 @@ package settings
 import (
 	"github.com/xmhrnx/giode/v2"
 
-	"github.com/godownload/godownload/ui/components"
+	"github.com/godownload/godownload/ui/components/shared"
 	"github.com/godownload/godownload/ui/state"
 	"github.com/godownload/godownload/ui/theme"
 )
 
-// SettingsDialog edits the preferences, one section at a time.
-type SettingsDialog struct {
+// Dialog edits the preferences, one section at a time.
+type Dialog struct {
 	s        *state.State
 	open     bool
 	dlg      *giode.DialogElement
 	general  *generalSettings
-	sections []settingsSection
-	nav      []*giode.PressableElement
+	sections []section
+	nav      []giode.Element
 	current  int
 	scroll   *giode.ScrollElement
 	cancel   *giode.ButtonElement
 	save     *giode.ButtonElement
 }
 
-// NewSettingsDialog creates the dialog and its sections.
-func NewSettingsDialog(s *state.State) *SettingsDialog {
-	d := &SettingsDialog{s: s, general: newGeneralSettings(s)}
-	d.sections = []settingsSection{
-		d.general, newDownloadSettings(), newFolderSettings(s),
-		newTorrentSettings(), newStreamingSettings(s), newBrowserSettings(s),
+// NewDialog creates the dialog and its sections.
+func NewDialog(s *state.State) *Dialog {
+	d := &Dialog{s: s, general: <newGeneralSettings s={s} />}
+	d.sections = []section{
+		d.general, <newDownloadSettings />, <newFolderSettings s={s} />,
+		<newTorrentSettings />, <newStreamingSettings s={s} />, <newBrowserSettings s={s} />,
 	}
 	for i, sec := range d.sections {
-		d.nav = append(d.nav, giode.Pressable(func(p giode.PressState) giode.Element {
-			return d.navItem(i, sec, p.Hovered)
-		}).Label(sec.Title()).OnClick(func(giode.ClickEvent) { d.current = i }))
+		d.nav = append(d.nav, <Pressable
+			                      content={func(p giode.PressState) giode.Element {
+				                      return <d.navItem i={i} sec={sec} hovered={p.Hovered} />
+			                      }}
+			                      label={sec.Title()}
+			                      onClick={func(giode.ClickEvent) { d.current = i }}
+		                      />)
 	}
-	d.scroll = giode.Scroll(func() giode.Element { return d.sections[d.current].View() },
-		giode.Styles{ScrollBar: giode.ScrollBar{AutoHide: true, Width: 5}})
-	d.cancel = <button props={"Cancel"} style={theme.QuietButton} />.OnClick(func() { d.open = false })
-	d.save = <button props={"Save"} style={theme.PrimaryButton} />.OnClick(d.apply)
-	d.dlg = giode.Dialog(&d.open, d.content, components.DialogStyles(820)).Padding(giode.Inset{})
+	d.scroll = <Scroll
+		           content={func() giode.Element {
+			           current := d.sections[d.current]
+			           return <current.View />
+		           }}
+		           style={{ScrollBar: giode.ScrollBar{AutoHide: true, Width: 5}}}
+	           />
+	d.cancel = <button
+		           label="Cancel"
+		           style={theme.QuietButton}
+		           onClick={func() { d.open = false }}
+	           />
+	d.save = <button
+		         label="Save"
+		         style={theme.PrimaryButton}
+		         onClick={d.apply}
+	         />
+	d.dlg = <Dialog
+		        open={&d.open}
+		        content={d.content}
+		        style={shared.DialogStyles(820)}
+		        padding={giode.Inset{}}
+	        />
 	return d
 }
 
 // Open shows the settings as they are now.
-func (d *SettingsDialog) Open() {
+func (d *Dialog) Open() {
 	st := d.s.M.Settings()
 	for _, sec := range d.sections {
 		sec.Load(st)
@@ -51,7 +73,7 @@ func (d *SettingsDialog) Open() {
 	d.open = true
 }
 
-func (d *SettingsDialog) apply() {
+func (d *Dialog) apply() {
 	st := d.s.M.Settings()
 	for i, sec := range d.sections {
 		if err := sec.Apply(&st); err != nil {
@@ -77,17 +99,14 @@ func (d *SettingsDialog) apply() {
 	d.s.Toasts.Show(giode.ToastSuccess, "Settings saved")
 }
 
-func (d *SettingsDialog) content() giode.Element {
-	nav := []giode.Element{<box style={{Padding: giode.Inset{Left: 12, Bottom: 12, Top: 4}}}>
-		                       <text props={"Settings"} style={theme.Strong(17)} />
-	                       </box>}
-	for _, n := range d.nav {
-		nav = append(nav, n)
-	}
+func (d *Dialog) content() giode.Element {
 	return <row style={{Width: -1, Height: 560, Wrap: giode.WrapNoWrap}}>
 		       <stack style={{Width: 200, Height: -1, Gap: 2, Padding: giode.UniformInset(14),
 			       Background: theme.Sidebar, BorderRadii: giode.Corners{TopLeft: 16, BottomLeft: 16}}}>
-			       {...nav}
+			       <box style={{Padding: giode.Inset{Left: 12, Bottom: 12, Top: 4}}}>
+				       <text style={theme.Strong(17)}>Settings</text>
+			       </box>
+			       {...d.nav}
 		       </stack>
 		       <stack style={{FlexGrow: 1, Height: -1, Padding: giode.UniformInset(22), Gap: 14}}>
 			       <text props={d.sections[d.current].Title()} style={theme.Strong(theme.SizeHeading)} />
@@ -103,4 +122,4 @@ func (d *SettingsDialog) content() giode.Element {
 }
 
 // Layout draws the dialog while open.
-func (d *SettingsDialog) Layout(gtx giode.Context) giode.Dimensions { return d.dlg.Layout(gtx) }
+func (d *Dialog) Layout(gtx giode.Context) giode.Dimensions { return d.dlg.Layout(gtx) }

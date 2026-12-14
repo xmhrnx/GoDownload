@@ -7,7 +7,7 @@ The installer is a standalone Giode app. Its GOX pages live in `installer/`. The
 Use the Go version in `go.mod` and install the Giode CLI from the matching Giode v2 release. Add the Go bin directory to your PATH.
 
 ```sh
-go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.20-alpha.1
+go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.22-alpha.1
 go run ./cmd/package
 ```
 

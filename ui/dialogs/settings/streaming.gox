@@ -8,7 +8,7 @@ import (
 
 	"github.com/godownload/godownload/internal/model"
 	"github.com/godownload/godownload/internal/player"
-	"github.com/godownload/godownload/ui/components"
+	"github.com/godownload/godownload/ui/components/fields"
 	"github.com/godownload/godownload/ui/state"
 	"github.com/godownload/godownload/ui/theme"
 )
@@ -28,16 +28,21 @@ func newStreamingSettings(s *state.State) *streamingSettings {
 	st.Padding = giode.SymmetricInset(10, 7)
 	g := &streamingSettings{
 		s:       s,
-		command: giode.Input.Text(`e.g. /usr/bin/myplayer --title "{title}" {url}`, st),
-		buffer:  components.NewNumber(4, 512, 4),
+		command: <Input.Text placeholder={`e.g. /usr/bin/myplayer --title "{title}" {url}`} style={st} />,
+		buffer:  <fields.NewNumber min={4} max={512} step={4} />,
 	}
-	g.goplay = <button props={"Get GoPlay"} style={theme.PrimaryButton} />.Icon(theme.Icon("tv", 15, "#FFFFFF")).OnClick(func() {
-		go func() {
-			err := open.URL(context.Background(), s.App, player.GoPlayURL)
-			s.App.Post(func() { s.Notify(err) })
-		}()
-	})
-	g.player = giode.Input.Select(theme.Field, "Automatic")
+	g.goplay = <button
+		           label="Get GoPlay"
+		           style={theme.PrimaryButton}
+		           icon={<theme.Icon name="tv" size={15} c="#FFFFFF" />}
+		           onClick={func() {
+			           go func() {
+				           err := open.URL(context.Background(), s.App, player.GoPlayURL)
+				           s.App.Post(func() { s.Notify(err) })
+			           }()
+		           }}
+	           />
+	g.player = <Input.Select style={theme.Field} options={[]string{"Automatic"}} />
 	return g
 }
 
@@ -73,27 +78,28 @@ func (g *streamingSettings) Apply(st *model.Settings) error {
 func (g *streamingSettings) View() giode.Element {
 	promo := <row style={{Gap: 14, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap,
 		         Padding: giode.UniformInset(14), BorderRadius: 12, BackgroundGradient: giode.Linear(120, "#2A2250", "#14324A")}}>
-		         {theme.Icon("tv", 28, "#FFFFFF")}
+		         <theme.Icon name="tv" size={28} c="#FFFFFF" />
 		         <stack style={{Gap: 3, FlexGrow: 1}}>
-			         <text props={"GoPlay"} style={{FontSize: theme.SizeTitle, FontWeight: giode.FontWeightBold, Color: "#FFFFFF"}} />
-			         <text props={"Made for streams from GoDownload: shows what's downloaded on the seek bar and starts instantly."} style={{FontSize: theme.SizeSmall, Color: "#D6D9E8", LineHeight: 17}} />
+			         <text style={{FontSize: theme.SizeTitle, FontWeight: giode.FontWeightBold, Color: "#FFFFFF"}}>GoPlay</text>
+			         <text style={{FontSize: theme.SizeSmall, Color: "#D6D9E8", LineHeight: 17}}>Made for streams from GoDownload: shows what's downloaded on the seek bar and starts instantly.</text>
 		         </stack>
 		         {g.goplay}
 	         </row>
-	kids := []giode.Element{
-		<text props={"Play while downloading streams the file over a local link, so seeking anywhere works: the part you jump to is downloaded first and the player waits for it instead of failing."} style={{FontSize: theme.SizeSmall, Color: "theme.muted", LineHeight: 17}} />,
-		promo,
-		settingRow("Player", "Any player that opens network streams works.", <box style={{Width: 240}}>
-			                                                                     {g.player}
-		                                                                     </box>),
-	}
-	if g.ids != nil && g.ids[g.player.Selected()] == player.Custom {
-		kids = append(kids, settingRow("Command", "{url} is the stream link, {title} the file name.", <box style={{Width: 320}}>
-			                                                                                              {g.command}
-		                                                                                              </box>))
-	}
-	kids = append(kids, settingRow("Read-ahead (MB)", "How far past the play position is fetched first.", g.buffer))
+	selected := g.player.Selected()
+	custom := selected >= 0 && selected < len(g.ids) && g.ids[selected] == player.Custom
 	return <stack style={{Gap: 10, Width: -1}}>
-		       {...kids}
+		       <text style={{FontSize: theme.SizeSmall, Color: "theme.muted", LineHeight: 17}}>Play while downloading streams the file over a local link, so seeking anywhere works: the part you jump to is downloaded first and the player waits for it instead of failing.</text>
+		       {promo}
+		       <settingRow label="Player" help="Any player that opens network streams works.">
+			       <box style={{Width: 240}}>
+				       {g.player}
+			       </box>
+		       </settingRow>
+		       <visible if={custom}>
+			       <settingRow label="Command" help={"{url} is the stream link, {title} the file name."}>
+				       <box style={{Width: 320}}>{g.command}</box>
+			       </settingRow>
+		       </visible>
+		       <settingRow label="Read-ahead (MB)" help="How far past the play position is fetched first." control={g.buffer} />
 	       </stack>
 }
