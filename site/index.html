@@ -11,13 +11,14 @@
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="stylesheet" href="site.css">
+  <script src="download.js" defer></script>
 </head>
 <body>
 <header>
   <nav class="wrap" aria-label="Main">
     <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">GoDownload</a>
     <a class="features-link" href="./#features">Features</a>
-    <a href="./#download">Build</a>
+    <a href="./#download">Download</a>
     <a href="./privacy.html">Privacy</a>
     <a class="git" href="https://github.com/xmhrnx/GoDownload">GitHub <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 10 2M2 2h8v8"/></svg></a>
   </nav>
@@ -29,10 +30,10 @@
     <h1>Pick up where<br><em>you left off.</em></h1>
     <p>Manage files, torrents and video streams in one queue. Resume after a restart, play a video as it downloads and repair damaged parts without starting over.</p>
     <div class="actions">
-      <a class="btn primary" href="#download"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6l-6 6 6 6 M17 6l6 6-6 6 M14 3l-4 18"/></svg>Build from source</a>
+      <a id="primary-download" class="btn primary" href="#download"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5 M3 15v5h18v-5"/></svg><span>Download</span></a>
       <a class="btn" href="https://github.com/xmhrnx/GoDownload"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21v-4c-3.6.3-5.8-1.5-6-5-.1-1.5.2-3 1.4-4.2Q3.8 6 4.6 4q2 0 4.2 1.4a13 13 0 0 1 6.4 0Q17.4 4 19.4 4q.8 2 .2 3.8C20.8 9 21.1 10.5 21 12c-.2 3.5-2.4 5.3-6 5v4M9 19q-3 1.5-4-.5L3 17"/></svg>Source on GitHub</a>
     </div>
-    <small>Windows · macOS · Linux</small>
+    <small id="download-hint" aria-live="polite">Windows · macOS · Linux</small>
   </div>
   <div class="art" aria-hidden="true">
   <svg viewBox="0 0 500 340" fill="none">
@@ -93,14 +94,27 @@
     <div><p>The optional extension detects video streams and passes downloads to the desktop app. Use the context menu to grab one link or collect every link on a page. It works with Chrome, Edge, Brave, Opera and Firefox.</p><a href="https://github.com/xmhrnx/GoDownload/blob/main/extension/README.md">Set up the extension <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 10 2M2 2h8v8"/></svg></a></div>
   </div>
 </section>
-<section class="wrap block" id="download">
-  <h2>Build GoDownload</h2>
-  <p>Install Go 1.26.6 or later and follow the <a href="https://github.com/xmhrnx/GoDownload#building">platform prerequisites</a>. Run these commands to build the installer for your computer.</p>
-  <pre><code>git clone https://github.com/xmhrnx/GoDownload.git
-cd GoDownload
-go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.22-alpha.1
-go run ./cmd/package</code></pre>
-  <a class="btn primary" href="https://github.com/xmhrnx/GoDownload/blob/main/docs/INSTALL.md">Read the setup guide <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 10 2M2 2h8v8"/></svg></a>
+<section class="wrap block" id="download" data-repository="xmhrnx/GoDownload">
+  <h2>Download GoDownload</h2>
+  <p id="release-status" role="status">Get the latest desktop release from GitHub.</p>
+  <div class="packages">
+    <div id="macos" data-os="macos">
+      <h3>macOS</h3>
+      <p>Mac desktop installer</p>
+      <div class="files"></div>
+    </div>
+    <div id="windows" data-os="windows">
+      <h3>Windows</h3>
+      <p>Windows setup program</p>
+      <div class="files"></div>
+    </div>
+    <div id="linux" data-os="linux">
+      <h3>Linux</h3>
+      <p>Linux desktop installer</p>
+      <div class="files"></div>
+    </div>
+  </div>
+  <a href="https://github.com/xmhrnx/GoDownload/releases">All releases on GitHub</a>
 </section>
 </main>
 <footer><div class="wrap">
