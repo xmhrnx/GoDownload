@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"github.com/godownload/godownload/internal/selfupdate"
 	"github.com/xmhrnx/giode/v2"
 
 	"github.com/godownload/godownload/internal/model"
@@ -82,5 +83,6 @@ func (g *generalSettings) View() giode.Element {
 			       sw={g.clipboard}
 			       help="When you copy a download link anywhere, GoDownload offers to download it."
 		       />
+		       {selfupdate.Updates.Panel()}
 	       </stack>
 }

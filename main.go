@@ -92,8 +92,7 @@ func run() error {
 	for _, t := range agentapi.Tools(g.readyManager) {
 		g.app.MCPTool(t)
 	}
-	defer selfupdate.Config().Start().Stop()
-	return g.app.Run(g.view)
+	return selfupdate.Updates.Run(g.app, g.view)
 }
 
 func (g *goDownload) startup() {

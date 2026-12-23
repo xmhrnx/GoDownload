@@ -356,8 +356,10 @@ github.com/willf/bitset v1.1.9/go.mod h1:RjeCKbqT1RxIR/KWY6phxZiaY1IyutSBfGjNPyS
 github.com/willf/bitset v1.1.10/go.mod h1:RjeCKbqT1RxIR/KWY6phxZiaY1IyutSBfGjNPySAYV4=
 github.com/wlynxg/anet v0.0.5 h1:J3VJGi1gvo0JwZ/P1/Yc/8p63SoW98B5dHkYDmpgvvU=
 github.com/wlynxg/anet v0.0.5/go.mod h1:eay5PRQr7fIVAMbTbchTnO9gG65Hg/uYGdc7mguHxoA=
-github.com/xmhrnx/giode/autoupdate v0.0.0-20261222191039-7c8752d5f83e h1:4xLmXc4GPV4L3+HgQ6gUncWXXAtLoFUldduWzKXfHO4=
-github.com/xmhrnx/giode/autoupdate v0.0.0-20261222191039-7c8752d5f83e/go.mod h1:46yxfz8iuWjEBjSQmcAesZ0daehd9GUojoNSdgZrI+o=
+github.com/xmhrnx/giode/autoupdate v0.0.0-20261223095212-03ffe4796b3d h1:z+OF1NkBrC/aOyzzUBNAEXHVXVvC2t+uWMMdrMsGnyc=
+github.com/xmhrnx/giode/autoupdate v0.0.0-20261223095212-03ffe4796b3d/go.mod h1:46yxfz8iuWjEBjSQmcAesZ0daehd9GUojoNSdgZrI+o=
+github.com/xmhrnx/giode/autoupdate/controls v0.0.0-20261223100111-da501afec5fa h1:0RkwPsg1HA76t6YKCC/RmPZ8zsi3s4/7EjAepx5xJDQ=
+github.com/xmhrnx/giode/autoupdate/controls v0.0.0-20261223100111-da501afec5fa/go.mod h1:Pf8+vdTXjv3gDeb7Tjy3A3CpL/JN+HmiYWK4m+Ilcqg=
 github.com/xmhrnx/giode/v2 v2.0.22-alpha.1 h1:CLyFW8qHZGyQl71ocNab4lk2lgAFBywDGtnSsMaesMM=
 github.com/xmhrnx/giode/v2 v2.0.22-alpha.1/go.mod h1:ypAcyzJ2Bb/AkjqOfyZjdSbDbg6I47t0Zao68mxnQ5A=
 github.com/yuin/goldmark v1.4.1/go.mod h1:mwnBkeHKe2W/ZEtQ+71ViKU8L12m81fl3OWwC1Zlc8k=
