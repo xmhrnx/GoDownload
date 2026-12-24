@@ -3,126 +3,175 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>A desktop download manager for files, torrents and video · GoDownload</title>
+  <title>GoDownload · Download manager for files, torrents and video</title>
   <meta name="description" content="Manage files, torrents and video streams in one queue. Resume after a restart, play a video as it downloads and repair damaged parts without starting over.">
-  <meta property="og:title" content="GoDownload · A desktop download manager for files, torrents and video">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#5eead4">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0f1d">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="GoDownload · Pick up where you left off">
   <meta property="og:description" content="Manage files, torrents and video streams in one queue. Resume after a restart, play a video as it downloads and repair damaged parts without starting over.">
   <meta property="og:image" content="https://godownload.giode.dev/godownload.png">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
+  <link rel="preload" href="fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
-  <script src="download.js" defer></script>
+  <script src="download.js" type="module"></script>
+  <script src="map.js" type="module"></script>
 </head>
 <body>
-<header>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
   <nav class="wrap" aria-label="Main">
-    <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">GoDownload</a>
-    <a class="features-link" href="./#features">Features</a>
+    <a class="brand" href="./"><img src="icon.svg" alt="" width="32" height="32">GoDownload</a>
+    <a class="wide" href="./#features">Features</a>
+    <a class="wide" href="./#questions">Questions</a>
     <a href="./#download">Download</a>
-    <a href="./privacy.html">Privacy</a>
-    <a class="git" href="https://github.com/xmhrnx/GoDownload">GitHub <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 10 2M2 2h8v8"/></svg></a>
+    <a href="https://github.com/xmhrnx/GoDownload">GitHub</a>
   </nav>
 </header>
-<main>
-<section class="wrap hero">
-  <div class="intro">
-    <div class="eyebrow">Free &amp; open source</div>
-    <h1>Pick up where<br><em>you left off.</em></h1>
-    <p>Manage files, torrents and video streams in one queue. Resume after a restart, play a video as it downloads and repair damaged parts without starting over.</p>
-    <div class="actions">
-      <a id="primary-download" class="btn primary" href="#download"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5 M3 15v5h18v-5"/></svg><span>Download</span></a>
-      <a class="btn" href="https://github.com/xmhrnx/GoDownload"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21v-4c-3.6.3-5.8-1.5-6-5-.1-1.5.2-3 1.4-4.2Q3.8 6 4.6 4q2 0 4.2 1.4a13 13 0 0 1 6.4 0Q17.4 4 19.4 4q.8 2 .2 3.8C20.8 9 21.1 10.5 21 12c-.2 3.5-2.4 5.3-6 5v4M9 19q-3 1.5-4-.5L3 17"/></svg>Source on GitHub</a>
-    </div>
-    <small id="download-hint" aria-live="polite">Windows · macOS · Linux</small>
-  </div>
-  <div class="art" aria-hidden="true">
-  <svg viewBox="0 0 500 340" fill="none">
-  <defs><linearGradient id="flow" x2="0" y2="1"><stop stop-color="#607dfe" stop-opacity="0"/><stop offset=".55" stop-color="#6175ff"/><stop offset="1" stop-color="#24e2f1"/></linearGradient></defs>
-  <g stroke="url(#flow)" stroke-width="2">
-  <path d="M41 0V128Q41 159 72 159H135Q170 159 170 195V265Q170 295 200 295H224Q250 295 250 333"/>
-  <path d="M459 0V128Q459 159 428 159H365Q330 159 330 195V265Q330 295 300 295H276Q250 295 250 333"/>
-  <path d="M105 0V79Q105 114 140 114H360Q395 114 395 79V0 M250 0V333"/>
-  <path d="M172 0V22Q172 55 205 55H295Q328 55 328 22V0 M237 320L250 333 263 320"/>
-  </g>
-  <g fill="#9af8ff"><circle cx="83" cy="159" r="4"/><circle cx="395" cy="86" r="4"/><circle cx="330" cy="261" r="4"/><circle cx="204" cy="295" r="4"/></g>
-  </svg>
-  <img src="icon.png" alt="" width="200" height="200">
-</div>
-</section>
-<figure class="wrap">
-  <a href="godownload.png"><img class="screen" src="godownload.png" alt="The GoDownload queue with sample transfers and completed files."></a>
-  <figcaption>The GoDownload queue with sample transfers and completed files. <a href="godownload.png">Full size <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 10 2M2 2h8v8"/></svg></a></figcaption>
-</figure>
-<section class="wrap block" id="features">
-  <h2>From the first byte to the last</h2>
-  <div class="grid">
-    <article>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v16l-3-3m3 3 3-3 M12 3v10l-3-3m3 3 3-3 M19 3v16l-3-3m3 3 3-3"/></svg>
-      <h3>Parallel downloads</h3>
-      <p>Split a file across up to 32 connections. When one finishes, it takes part of the largest remaining chunk.</p>
-    </article>
-    <article>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7 M4 5v6h6 M11 9l5 3-5 3z"/></svg>
-      <h3>Resume after a reboot</h3>
-      <p>GoDownload records progress after it writes each part to disk. If the file on the server has changed, it starts fresh.</p>
-    </article>
-    <article>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M10 8l6 4-6 4z"/></svg>
-      <h3>Play while downloading</h3>
-      <p>Open a video in your player and skip ahead. GoDownload moves the part you want to the front of the queue.</p>
-    </article>
-    <article>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l9-3 9 3v6q0 7-9 11-9-4-9-11z M8 12l3 3 5-6"/></svg>
-      <h3>Check and repair</h3>
-      <p>Scan a damaged file and fetch only the blocks that fail verification. For torrents, GoDownload checks each piece against the torrent.</p>
-    </article>
-    <article>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2"/></svg>
-      <h3>Schedule a queue</h3>
-      <p>Choose days, start and stop times, speed limits and how many files can run at once. Put the computer to sleep when the queue finishes.</p>
-    </article>
-    <article>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v12 M18 8c0 6-12 2-12 8 M9 19a3 3 0 1 0-6 0 3 3 0 0 0 6 0 M21 5a3 3 0 1 0-6 0 3 3 0 0 0 6 0"/></svg>
-      <h3>Torrent controls</h3>
-      <p>Open a magnet link or a torrent file. Pick the files you need, limit uploads and decide when to stop seeding.</p>
-    </article>
-  </div>
-</section>
-<section class="band">
+<main id="main">
+<section class="hero">
   <div class="wrap">
-    <h2>Send a link from your browser</h2>
-    <div><p>The optional extension detects video streams and passes downloads to the desktop app. Use the context menu to grab one link or collect every link on a page. It works with Chrome, Edge, Brave, Opera and Firefox.</p><a href="https://github.com/xmhrnx/GoDownload/blob/main/extension/README.md">Set up the extension <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 10 2M2 2h8v8"/></svg></a></div>
+    <h1>Pick up where you left off.</h1>
+    <div class="pitch">
+      <p>A free, open source download manager for files, torrents and video streams. Restart the computer halfway through and the download carries on from the same place.</p>
+      <div>
+        <a id="primary-download" class="btn primary" href="#download">Download</a>
+        <p id="download-hint" class="hint">For Windows, macOS and Linux</p>
+      </div>
+    </div>
   </div>
 </section>
-<section class="wrap block" id="download" data-repository="xmhrnx/GoDownload">
-  <h2>Download GoDownload</h2>
-  <p id="release-status" role="status">Get the latest desktop release from GitHub.</p>
-  <div class="packages">
-    <div id="macos" data-os="macos">
-      <h3>macOS</h3>
-      <p>Mac desktop installer</p>
-      <div class="files"></div>
+
+<section class="demo wrap" aria-labelledby="demo-title">
+  <div class="map">
+    <div class="map-head">
+      <h2 id="demo-title">One file, <output id="map-count" for="map-connections">8 connections</output></h2>
+      <p id="map-percent">0%</p>
     </div>
-    <div id="windows" data-os="windows">
-      <h3>Windows</h3>
-      <p>Windows setup program</p>
-      <div class="files"></div>
-    </div>
-    <div id="linux" data-os="linux">
-      <h3>Linux</h3>
-      <p>Linux desktop installer</p>
-      <div class="files"></div>
+    <canvas id="map" role="img" aria-label="Simulation of a file split into 384 blocks, filled in by several connections at once."></canvas>
+    <div class="map-foot">
+      <p id="map-note" role="status">Each colour is a connection working on its own part of the file.</p>
+      <div class="controls" id="map-controls" hidden>
+        <label>Connections <input id="map-connections" type="range" min="1" max="32" value="8"></label>
+        <button type="button" id="map-damage">Damage blocks</button>
+        <button type="button" id="map-toggle" class="main">Pause</button>
+      </div>
     </div>
   </div>
-  <a href="https://github.com/xmhrnx/GoDownload/releases">All releases on GitHub</a>
+  <div class="map-text">
+    <p><strong>Split.</strong> A file downloads over up to 32 connections. When one finishes, it takes half of the largest part still left.</p>
+    <p><strong>Resume.</strong> Progress is recorded only after the data reaches the disk. If the file on the server has changed, the download starts fresh.</p>
+    <p><strong>Repair.</strong> Every block has a checksum. A damaged file gets back only the blocks that fail the check.</p>
+  </div>
+</section>
+
+<figure class="wrap shot">
+  <a href="godownload.png"><img src="godownload.png" width="1240" height="780" loading="lazy" decoding="async" alt="The GoDownload window: a sidebar of categories, and a queue with three paused transfers and five completed files."></a>
+  <figcaption>The queue, with sample transfers. There is a light theme too. Select the image for full size.</figcaption>
+</figure>
+
+<div class="wrap features" id="features">
+  <section class="play">
+    <div>
+      <h2>Watch it before it’s finished</h2>
+      <p>Open a video in your own player while it downloads. Skip ahead and GoDownload fetches that part first, so the player waits a moment and carries on. It works for web downloads and torrents.</p>
+      <p class="aside">Finds GoPlay, IINA, mpv, VLC, MPC-HC, PotPlayer and Celluloid, or runs any command you set.</p>
+    </div>
+    <div class="player" aria-hidden="true">
+      <svg viewBox="0 0 640 300" preserveAspectRatio="xMidYMid slice"><rect width="640" height="300" fill="#5eead4"/><circle cx="455" cy="120" r="52" fill="#f5f6fa"/><path d="M0 235 130 110l85 80 95-120 150 165 70-62 110 92v35H0z" fill="#6550f0"/><path d="M0 262 160 190l120 60 150-55 210 70v35H0z" fill="#0c0f1d"/></svg>
+      <div class="seek"><i></i><i></i><b></b></div>
+      <div class="times"><span>41:07</span><span>Fetching from here</span><span>1:32:40</span></div>
+    </div>
+  </section>
+
+  <section>
+    <ul class="mock pick" aria-hidden="true"><li class="on"><span>Episode 1.mkv</span><span>1.4 GB</span></li><li class="on"><span>Episode 2.mkv</span><span>1.3 GB</span></li><li class=""><span>Extras.mkv</span><span>3.8 GB</span></li><li class=""><span>Artwork.zip</span><span>212 MB</span></li></ul>
+    <h2>Take only what you need from a torrent</h2>
+    <p>Open a magnet link or a torrent file and choose the files you want, before or during the download. Each torrent has its own upload limit and a ratio to stop seeding at.</p>
+  </section>
+
+  <section>
+    <ul class="mock week" aria-hidden="true"><li class="on"><span>Mon</span><i></i></li><li class="on"><span>Tue</span><i></i></li><li class="on"><span>Wed</span><i></i></li><li class="on"><span>Thu</span><i></i></li><li class="on"><span>Fri</span><i></i></li><li class=""><span>Sat</span><i></i></li><li class=""><span>Sun</span><i></i></li></ul>
+    <h2>Leave the big ones for the night</h2>
+    <p>Choose the days, the hours, a speed limit and how many files run at once. When the queue is done, GoDownload can put the computer to sleep or shut it down.</p>
+  </section>
+</div>
+
+<section class="wrap also" aria-labelledby="also-title">
+  <h2 id="also-title">Also in the app</h2>
+  <dl>
+    <div><dt>Video streams</dt><dd>Saves HLS streams at the best quality as a single file.</dd></div>
+    <div><dt>Expired links</dt><dd>Give a download a fresh link and it continues where it was.</dd></div>
+    <div><dt>Speed limits</dt><dd>Set one for everything, or one for a single download.</dd></div>
+    <div><dt>Checksums</dt><dd>Paste a SHA-256, SHA-1 or MD5 and it’s checked at the end.</dd></div>
+    <div><dt>Categories</dt><dd>Videos, music, documents and the rest go to their own folders.</dd></div>
+    <div><dt>Clipboard</dt><dd>Copy a link and GoDownload can offer to fetch it.</dd></div>
+  </dl>
+</section>
+
+<section class="browser">
+  <div class="wrap">
+    <div>
+      <h2>Send links straight from your browser</h2>
+      <p>The optional extension hands downloads to the app, including ones that need you to be signed in. It also spots video streams on a page and can collect every link at once.</p>
+      <p>For Chrome, Edge, Brave, Opera and Firefox.</p>
+      <a class="btn" href="https://github.com/xmhrnx/GoDownload/blob/main/extension/README.md">Set up the extension</a>
+    </div>
+    <ul class="context" aria-hidden="true">
+      <li>Open link in new tab</li><li>Copy link address</li>
+      <li class="rule hot"><img src="icon.svg" alt="" width="20" height="20">Download with GoDownload</li>
+      <li><img src="icon.svg" alt="" width="20" height="20">Download all links</li>
+      <li class="rule">Inspect</li>
+    </ul>
+  </div>
+</section>
+
+<section class="wrap get" id="download" data-repository="xmhrnx/GoDownload">
+  <div class="get-head">
+    <h2>Get GoDownload</h2>
+    <p id="release-status" role="status">Downloads are published on GitHub.</p>
+  </div>
+  <ul class="platforms">
+    <li id="windows" data-os="windows">
+      <h3>Windows</h3>
+      <p>For 64-bit Windows PCs.</p>
+      <div class="files"><a href="https://github.com/xmhrnx/GoDownload/releases/latest">See the latest release</a></div>
+    </li>
+    <li id="macos" data-os="macos">
+      <h3>macOS</h3>
+      <p>A disk image for your Mac.</p>
+      <div class="files"><a href="https://github.com/xmhrnx/GoDownload/releases/latest">See the latest release</a></div>
+    </li>
+    <li id="linux" data-os="linux">
+      <h3>Linux</h3>
+      <p>For 64-bit desktops on X11 or Wayland.</p>
+      <div class="files"><a href="https://github.com/xmhrnx/GoDownload/releases/latest">See the latest release</a></div>
+    </li>
+  </ul>
+  <p><a href="https://github.com/xmhrnx/GoDownload/releases">All releases on GitHub</a></p>
+</section>
+
+<section class="wrap faq" id="questions">
+  <h2>Questions</h2>
+  <div>
+    <details name="faq"><summary>What can’t it download?</summary><p>Live HLS streams, DASH streams (.mpd) and anything protected by DRM.</p></details>
+    <details name="faq"><summary>Does the browser extension work without the app?</summary><p>No. The extension passes downloads to the desktop app, which has to be installed. If the app is closed, the extension can ask your browser to open it.</p></details>
+    <details name="faq"><summary>Where are my queue and settings kept?</summary><p>On your computer, in your user config folder. The <a href="./privacy.html">privacy policy</a> covers what the services you download from can see.</p></details>
+    <details name="faq"><summary>Do downloads continue when I close the window?</summary><p>Yes. GoDownload stays in the tray, and downloads and seeding carry on. On GNOME the tray icon needs the AppIndicator extension.</p></details>
+  </div>
 </section>
 </main>
-<footer><div class="wrap">
-  <span>GoDownload · Built with <a href="https://giode.dev/">Giode</a></span>
-  <a href="./privacy.html">Privacy</a>
-  <a href="LICENSE.txt">Apache 2.0</a>
-  <a href="site-notices.txt">Notices</a>
-  <a href="https://github.com/xmhrnx/GoDownload/issues">Issues <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 10 2M2 2h8v8"/></svg></a>
-</div></footer>
+<footer>
+  <div class="wrap">
+    <span>GoDownload, built with <a href="https://giode.dev/">Giode</a></span>
+    <a href="./privacy.html">Privacy</a>
+    <a href="LICENSE.txt">Apache 2.0</a>
+    <a href="site-notices.txt">Notices</a>
+    <a href="https://github.com/xmhrnx/GoDownload/issues">Issues</a>
+  </div>
+</footer>
 </body>
 </html>

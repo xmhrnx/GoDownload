@@ -40,89 +40,73 @@ function packageInfo(asset) {
   return { os, format, arch, url, name, mb: (size / 1000000).toFixed(1) + ' MB' };
 }
 
-function showRelease(release, os) {
-  const packages = release.assets.map(packageInfo).filter(Boolean);
-  const version = release.tag_name;
-  statusLine.textContent = packages.length ? 'Latest release · ' + version :
-    version + ' has no desktop installers yet.';
-  for (const [key, label] of Object.entries(platforms)) {
-    const panel = document.querySelector('[data-os="' + key + '"]');
-    const matches = packages.filter(pkg => pkg.os === key);
-    if (!matches.length) {
-      panel.querySelector('.files').textContent = 'No installer in this release';
-      continue;
-    }
-    if (key === os) panel.classList.add('detected');
-    for (const pkg of matches) {
-      const link = document.createElement('a');
-      link.className = 'btn' + (key === os ? ' primary' : '');
-      link.href = pkg.url;
-      link.textContent = [pkg.format, pkg.arch, pkg.mb].filter(Boolean).join(' · ');
-      link.setAttribute('aria-label', 'Download for ' + label + ', ' + link.textContent);
-      link.title = pkg.name;
-      panel.querySelector('.files').append(link);
-    }
-  }
-  const choices = packages.filter(pkg => pkg.os === os);
-  // Linux user agents rarely identify the package manager.
-  if (os === 'linux' && choices.length === 2 &&
-      choices.some(pkg => pkg.format === 'DEB') && choices.some(pkg => pkg.format === 'RPM')) {
-    const rpm = primary.cloneNode(true);
-    rpm.removeAttribute('id');
-    primary.after(rpm);
-    for (const [button, format] of [[primary, 'DEB'], [rpm, 'RPM']]) {
-      const pkg = choices.find(item => item.format === format);
-      button.href = pkg.url;
-      button.querySelector('span').textContent = format;
-      button.setAttribute('aria-label', 'Download for Linux, ' + format + ' ' + pkg.arch);
-      button.title = pkg.name;
-    }
-    hint.replaceChildren('Linux · ' + version + ' · ');
-    hint.append(allPlatforms());
-    return;
-  }
-  if (!choices.length) {
-    primary.querySelector('span').textContent = 'Desktop downloads';
-    hint.textContent = os ? 'No ' + platforms[os] + ' installer in ' + version : 'Windows · macOS · Linux';
-    return;
-  }
-  const direct = choices.length === 1;
-  primary.querySelector('span').textContent = 'Download for ' + platforms[os];
-  if (direct) primary.href = choices[0].url;
-  else primary.href = '#' + os;
-  const summary = direct ? [choices[0].format, choices[0].arch, choices[0].mb].filter(Boolean).join(' · ') :
-    choices.map(pkg => pkg.format).join(' / ');
-  hint.replaceChildren(version + ' · ' + summary + ' · ');
-  hint.append(allPlatforms());
+function describe(pkg) {
+  return [pkg.format, pkg.arch, pkg.mb].filter(Boolean).join(', ');
 }
 
 function allPlatforms() {
-  const all = document.createElement('a');
-  all.href = '#download';
-  all.textContent = 'All platforms';
-  return all;
+  const link = document.createElement('a');
+  link.href = '#download';
+  link.textContent = 'All platforms';
+  return link;
+}
+
+function showRelease(release, os) {
+  const packages = release.assets.map(packageInfo).filter(Boolean);
+  const version = release.tag_name;
+  statusLine.textContent = packages.length ? 'Latest release: ' + version :
+    version + ' has no desktop downloads yet.';
+
+  for (const [key, label] of Object.entries(platforms)) {
+    const row = document.getElementById(key);
+    const files = row.querySelector('.files');
+    const matches = packages.filter(pkg => pkg.os === key);
+    if (!matches.length) {
+      files.textContent = 'Not in this release';
+      continue;
+    }
+    row.classList.toggle('detected', key === os);
+    files.replaceChildren(...matches.map(pkg => {
+      const link = document.createElement('a');
+      link.className = 'btn';
+      link.href = pkg.url;
+      link.textContent = describe(pkg);
+      link.setAttribute('aria-label', 'Download for ' + label + ': ' + link.textContent);
+      link.title = pkg.name;
+      return link;
+    }));
+  }
+
+  const choices = packages.filter(pkg => pkg.os === os);
+  if (!choices.length) {
+    hint.textContent = os ? 'No ' + platforms[os] + ' download in ' + version : 'For Windows, macOS and Linux';
+    return;
+  }
+  primary.textContent = 'Download for ' + platforms[os];
+  // With several packages, the visitor picks one from the list.
+  primary.href = choices.length === 1 ? choices[0].url : '#' + os;
+  const summary = choices.length === 1 ? describe(choices[0]) : choices.map(pkg => pkg.format).join(' or ');
+  hint.replaceChildren(version + ', ' + summary + '. ', allPlatforms());
 }
 
 async function loadDownloads() {
   const os = detectOS();
-  if (os) hint.textContent = platforms[os] + ' · Checking GitHub…';
   try {
     const response = await fetch('https://api.github.com/repos/' + repository + '/releases/latest', {
       credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000)
     });
     if (response.status === 404) {
-      statusLine.textContent = 'No published release yet. Installers will appear here when available.';
-      hint.textContent = (os ? platforms[os] + ' · ' : '') + 'No release yet';
-      primary.querySelector('span').textContent = 'Check GitHub releases';
+      statusLine.textContent = 'No release has been published yet.';
+      hint.textContent = 'No release yet';
+      primary.textContent = 'See GitHub releases';
       primary.href = releases;
       return;
     }
     if (!response.ok) throw new Error('Release lookup failed');
     showRelease(await response.json(), os);
   } catch {
-    statusLine.textContent = 'Could not check the latest version. See GitHub for available installers.';
-    hint.textContent = os ? 'Look for ' + platforms[os] + ' under Assets on GitHub.' : 'Windows · macOS · Linux';
-    primary.querySelector('span').textContent = 'Downloads on GitHub';
+    statusLine.textContent = 'The latest version couldn’t be checked. GitHub has every download.';
+    primary.textContent = 'Download from GitHub';
     primary.href = releases;
   }
 }
