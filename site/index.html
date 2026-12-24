@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GoDownload · Download manager for files, torrents and video</title>
-  <meta name="description" content="Manage files, torrents and video streams in one queue. Resume after a restart, play a video as it downloads and repair damaged parts without starting over.">
+  <meta name="description" content="A free, open source desktop app for downloading files, torrents and video streams. Fast over many connections, safe through restarts, and able to repair damaged files.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#5eead4">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0f1d">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="GoDownload · Pick up where you left off">
-  <meta property="og:description" content="Manage files, torrents and video streams in one queue. Resume after a restart, play a video as it downloads and repair damaged parts without starting over.">
+  <meta property="og:title" content="GoDownload · Downloads that finish">
+  <meta property="og:description" content="A free, open source desktop app for downloading files, torrents and video streams. Fast over many connections, safe through restarts, and able to repair damaged files.">
   <meta property="og:image" content="https://godownload.giode.dev/godownload.png">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="icon" type="image/png" href="icon.png">
@@ -34,9 +34,9 @@
 <main id="main">
 <section class="hero">
   <div class="wrap">
-    <h1>Pick up where you left off.</h1>
+    <h1>Downloads that finish.</h1>
     <div class="pitch">
-      <p>A free, open source download manager for files, torrents and video streams. Restart the computer halfway through and the download carries on from the same place.</p>
+      <p>GoDownload is a free, open source desktop app for files, torrents and video streams. It’s fast over many connections, survives a restart and can repair damaged files.</p>
       <div>
         <a id="primary-download" class="btn primary" href="#download">Download</a>
         <p id="download-hint" class="hint">For Windows, macOS and Linux</p>
@@ -62,9 +62,9 @@
     </div>
   </div>
   <div class="map-text">
-    <p><strong>Split.</strong> A file downloads over up to 32 connections. When one finishes, it takes half of the largest part still left.</p>
-    <p><strong>Resume.</strong> Progress is recorded only after the data reaches the disk. If the file on the server has changed, the download starts fresh.</p>
-    <p><strong>Repair.</strong> Every block has a checksum. A damaged file gets back only the blocks that fail the check.</p>
+    <p><strong>Split.</strong> As many as 32 connections share a file. Any that run out of work split the biggest remaining part, so none sit idle.</p>
+    <p><strong>Resume.</strong> Progress counts only what is safely on disk, so a crash or power cut costs very little. A file that changed online is never mixed with the old one.</p>
+    <p><strong>Repair.</strong> Each block is checksummed as it’s written. If some go bad later, those blocks are replaced and the rest are kept.</p>
   </div>
 </section>
 
@@ -77,7 +77,7 @@
   <section class="play">
     <div>
       <h2>Watch it before it’s finished</h2>
-      <p>Open a video in your own player while it downloads. Skip ahead and GoDownload fetches that part first, so the player waits a moment and carries on. It works for web downloads and torrents.</p>
+      <p>Start a film in your usual player a few moments after adding it. Skip ahead and GoDownload fetches that part first, so the player waits a moment and carries on. It works for web downloads and torrents.</p>
       <p class="aside">Finds GoPlay, IINA, mpv, VLC, MPC-HC, PotPlayer and Celluloid, or runs any command you set.</p>
     </div>
     <div class="player" aria-hidden="true">
@@ -90,13 +90,13 @@
   <section>
     <ul class="mock pick" aria-hidden="true"><li class="on"><span>Episode 1.mkv</span><span>1.4 GB</span></li><li class="on"><span>Episode 2.mkv</span><span>1.3 GB</span></li><li class=""><span>Extras.mkv</span><span>3.8 GB</span></li><li class=""><span>Artwork.zip</span><span>212 MB</span></li></ul>
     <h2>Take only what you need from a torrent</h2>
-    <p>Open a magnet link or a torrent file and choose the files you want, before or during the download. Each torrent has its own upload limit and a ratio to stop seeding at.</p>
+    <p>Add a magnet or .torrent and tick the files you’re after. Change your mind halfway and the selection updates. Each torrent has its own upload limit and a ratio to stop seeding at.</p>
   </section>
 
   <section>
     <ul class="mock week" aria-hidden="true"><li class="on"><span>Mon</span><i></i></li><li class="on"><span>Tue</span><i></i></li><li class="on"><span>Wed</span><i></i></li><li class="on"><span>Thu</span><i></i></li><li class="on"><span>Fri</span><i></i></li><li class=""><span>Sat</span><i></i></li><li class=""><span>Sun</span><i></i></li></ul>
     <h2>Leave the big ones for the night</h2>
-    <p>Choose the days, the hours, a speed limit and how many files run at once. When the queue is done, GoDownload can put the computer to sleep or shut it down.</p>
+    <p>Choose the days, the hours, a speed limit and how many files run at once. When the queue is done, your computer can go to sleep or shut down by itself.</p>
   </section>
 </div>
 
@@ -115,8 +115,8 @@
 <section class="browser">
   <div class="wrap">
     <div>
-      <h2>Send links straight from your browser</h2>
-      <p>The optional extension hands downloads to the app, including ones that need you to be signed in. It also spots video streams on a page and can collect every link at once.</p>
+      <h2>Right-click, download</h2>
+      <p>Add the browser extension and links go to GoDownload instead of the browser’s own downloader, even on sites where you’re signed in. It spots video streams too, and can gather every link on a page.</p>
       <p>For Chrome, Edge, Brave, Opera and Firefox.</p>
       <a class="btn" href="https://github.com/xmhrnx/GoDownload/blob/main/extension/README.md">Set up the extension</a>
     </div>
@@ -158,7 +158,7 @@
   <h2>Questions</h2>
   <div>
     <details name="faq"><summary>What can’t it download?</summary><p>Live HLS streams, DASH streams (.mpd) and anything protected by DRM.</p></details>
-    <details name="faq"><summary>Does the browser extension work without the app?</summary><p>No. The extension passes downloads to the desktop app, which has to be installed. If the app is closed, the extension can ask your browser to open it.</p></details>
+    <details name="faq"><summary>Does the browser extension work without the app?</summary><p>No. It only hands links over, so the app has to be installed. If the app is closed, the extension can ask your browser to open it.</p></details>
     <details name="faq"><summary>Where are my queue and settings kept?</summary><p>On your computer, in your user config folder. The <a href="./privacy.html">privacy policy</a> covers what the services you download from can see.</p></details>
     <details name="faq"><summary>Do downloads continue when I close the window?</summary><p>Yes. GoDownload stays in the tray, and downloads and seeding carry on. On GNOME the tray icon needs the AppIndicator extension.</p></details>
   </div>
