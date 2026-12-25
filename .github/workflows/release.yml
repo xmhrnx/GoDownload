@@ -50,15 +50,39 @@ jobs:
           name: desktop-${{ runner.os }}
           path: packages/
           if-no-files-found: error
+  extension:
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test the browser extension
+        run: node --test extension/test/*.mjs
+      - name: Package Chrome and Firefox
+        run: |
+          extension/build.sh
+          mkdir packages
+          for browser in chrome firefox; do
+            cp extension/dist/godownload-$browser-*.zip "packages/GoDownload-$TAG-extension-$browser.zip"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: packages/
+          if-no-files-found: error
   publish:
-    needs: build
+    needs: [build, extension]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: desktop-*
           merge-multiple: true
           path: packages
       - name: Attach packages to the release

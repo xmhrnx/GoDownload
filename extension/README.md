@@ -24,6 +24,9 @@ This produces:
 | `dist/chrome/`, `dist/firefox/` | Unpacked extension, ready to load |
 | `dist/godownload-<target>-<version>.zip` | Package for store upload |
 
+Each GitHub release also has both packages attached, as
+`GoDownload-<tag>-extension-chrome.zip` and `GoDownload-<tag>-extension-firefox.zip`.
+
 The script copies `src/`, the matching `manifests/<target>.json` (as
 `manifest.json`) and `icons/icon-{16,32,48,128}.png`. If any icon is missing it
 prints a warning and removes the icon entries from the built manifest, because
