@@ -45,6 +45,22 @@ func TestApply(t *testing.T) {
 	}
 }
 
+func TestFirstAdded(t *testing.T) {
+	a := item("a", 1, model.StatusCompleted, model.CategoryVideo, 30)
+	b := item("b", 2, model.StatusQueued, model.CategoryMusic, 10)
+	c := item("c", 3, model.StatusQueued, model.CategoryVideo, 20)
+	before := []model.Item{a}
+	if got := FirstAdded(before, []model.Item{c, b, a}); got != "c" {
+		t.Errorf("two added = %q, want the top one", got)
+	}
+	if got := FirstAdded(before, before); got != "" {
+		t.Errorf("nothing added = %q", got)
+	}
+	if got := FirstAdded([]model.Item{a, b}, []model.Item{a}); got != "" {
+		t.Errorf("removed = %q", got)
+	}
+}
+
 func TestToggle(t *testing.T) {
 	s := DefaultSort.Toggle(ByName)
 	if s != (Sort{Key: ByName}) {

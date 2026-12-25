@@ -26,6 +26,9 @@ func NewList(s *state.State) *List {
 		         item={l.row}
 		         style={{ScrollBar: giode.ScrollBar{AutoHide: true, Width: 6, Inset: 2}}}
 	         />
+	// The list keeps its place as rows are added above, which would leave a
+	// new download out of sight.
+	s.OnAdded = func(id string) { l.list.ScrollToKey(id, giode.LazyAlignStart) }
 	l.add = <button
 		        label="Add a download"
 		        style={theme.PrimaryButton}

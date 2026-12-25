@@ -41,8 +41,12 @@ type State struct {
 	Actions Actions
 	// AfterRefresh runs after each refresh, for the tray and keep-awake.
 	AfterRefresh func()
+	// OnAdded runs when a new download appears in the shown list, with the
+	// first one's ID when several arrive together.
+	OnAdded func(id string)
 
-	pending atomic.Bool
+	pending   atomic.Bool
+	refreshed bool // the saved downloads have been loaded
 }
 
 // Actions open dialogs and other things owned by the root view.
@@ -84,6 +88,7 @@ func (s *State) Changed() {
 
 // Refresh copies the manager's list and recomputes what's shown.
 func (s *State) Refresh() {
+	before := s.Items
 	s.Items = s.M.Snapshot()
 	s.Totals = s.M.Totals()
 	s.Speeds = append(s.Speeds, float64(s.Totals.Down))
@@ -91,6 +96,12 @@ func (s *State) Refresh() {
 		s.Speeds = s.Speeds[len(s.Speeds)-60:]
 	}
 	s.Relist()
+	if s.refreshed && s.OnAdded != nil {
+		if id := listmodel.FirstAdded(before, s.Visible); id != "" {
+			s.OnAdded(id)
+		}
+	}
+	s.refreshed = true
 	if s.Sel.Focus != "" {
 		if it, log, err := s.M.Detail(s.Sel.Focus); err == nil {
 			s.Detail, s.DetailLog = it, log

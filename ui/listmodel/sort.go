@@ -65,6 +65,21 @@ func Apply(items []model.Item, f Filter, s Sort) []model.Item {
 	return out
 }
 
+// FirstAdded returns the first shown download that wasn't in before, or ""
+// when nothing shown is new.
+func FirstAdded(before, shown []model.Item) string {
+	old := make(map[string]bool, len(before))
+	for _, it := range before {
+		old[it.ID] = true
+	}
+	for _, it := range shown {
+		if !old[it.ID] {
+			return it.ID
+		}
+	}
+	return ""
+}
+
 func progress(it model.Item) float64 {
 	if it.Size <= 0 {
 		return 0
