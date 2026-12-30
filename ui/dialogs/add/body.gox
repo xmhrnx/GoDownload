@@ -1,0 +1,71 @@
+package add
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/elements"
+
+	"github.com/godownload/godownload/ui/components/torrent"
+)
+
+const reviewGap = 14
+
+// body is the dialog's body once there are links: what is being added, a
+// torrent's files, and the options. The files take the height the rest
+// leaves. In a window too short for that, the whole body scrolls.
+type body struct {
+	d      *Dialog
+	scroll *giode.ScrollElement
+}
+
+func newBody(d *Dialog) *body {
+	r := &body{d: d}
+	r.scroll = <Scroll
+		           content={func() giode.Element { return r.content(r.files()) }}
+		           style={{ScrollBar: giode.ScrollBar{AutoHide: true, Width: 5}}}
+		           fitContent={true}
+	           />
+	return r
+}
+
+// files is the file list of the only torrent being added, or nil.
+func (r *body) files() *torrent.FileList {
+	if len(r.d.entries) == 1 {
+		if e := r.d.entries[0]; e.torrent != nil && e.meta.Name != "" {
+			return e.files
+		}
+	}
+	return nil
+}
+
+func (r *body) content(files *torrent.FileList) giode.Element {
+	d := r.d
+	hasHTTP, hasTorrent := false, false
+	for _, e := range d.entries {
+		if e.torrent != nil {
+			hasTorrent = true
+		} else {
+			hasHTTP = true
+		}
+	}
+	var list giode.Element
+	if files != nil {
+		list = files
+	}
+	return <stack style={{Gap: reviewGap, Width: -1}}>
+		       <box style={{Width: -1, MaxHeight: 240}}>{d.list}</box>
+		       <visible if={list != nil}>{list}</visible>
+		       <divider style={{Color: "theme.border"}} />
+		       <d.opts.View single={len(d.entries) == 1} hasHTTP={hasHTTP} hasTorrent={hasTorrent} />
+	       </stack>
+}
+
+// Layout draws the body.
+func (r *body) Layout(gtx giode.Context) giode.Dimensions {
+	if files := r.files(); files != nil {
+		free := gtx
+		free.Constraints.Min.Y, free.Constraints.Max.Y = 0, 1e6
+		rest := elements.Measure(free, r.content(nil)).Size.Y
+		files.Fit(int(giode.PxToDp(gtx.Constraints.Max.Y-rest)) - reviewGap)
+	}
+	return r.scroll.Layout(gtx)
+}

@@ -4,43 +4,109 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"github.com/godownload/godownload/internal/model"
+	"github.com/godownload/godownload/ui/theme"
 )
 
-// SetFiles shows files. Checkboxes are kept while the file count is unchanged.
+// levels are the choices of a file's priority menu, in order.
+var levels = []struct {
+	priority model.FilePriority
+	label    string
+}{
+	{model.PriorityHigh, "High"},
+	{model.PriorityNormal, "Normal"},
+	{model.PrioritySkip, "Skip"},
+}
+
+// fileControls are one file's checkbox and priority menu. The checkbox is a
+// quick way to skip a file; both show the same priority.
+type fileControls struct {
+	priority model.FilePriority
+	check    *giode.CheckboxElement
+	menu     *giode.SelectElement
+}
+
+func (l *FileList) newControls() *fileControls {
+	c := &fileControls{}
+	c.check = <Input.Checkbox
+		          label=""
+		          style={{Background: "theme.primary"}}
+		          onChange={func(on bool) {
+			          p := model.PrioritySkip
+			          if on {
+				          p = model.PriorityNormal
+			          }
+			          c.set(p)
+			          l.changed()
+		          }}
+	          />
+	labels := make([]string, len(levels))
+	for i, level := range levels {
+		labels[i] = level.label
+	}
+	st := theme.Field
+	st.Width, st.FontSize, st.Padding = 100, theme.SizeSmall, giode.SymmetricInset(10, 5)
+	c.menu = <Input.Select
+		         style={st}
+		         options={labels}
+		         onChange={func(i int) {
+			         c.set(levels[i].priority)
+			         l.changed()
+		         }}
+	         />
+	c.set(model.PriorityNormal)
+	return c
+}
+
+// set shows p in both controls without reporting a change.
+func (c *fileControls) set(p model.FilePriority) {
+	c.priority = p
+	c.check.SetChecked(p != model.PrioritySkip)
+	for i, level := range levels {
+		if level.priority == p {
+			c.menu.SetSelected(i)
+		}
+	}
+}
+
+// SetFiles shows files. Controls are kept while the file count is unchanged.
 func (l *FileList) SetFiles(files []model.TorrentFile) {
-	if len(files) != len(l.files) {
-		l.checks = make([]*giode.CheckboxElement, len(files))
+	fresh := len(files) != len(l.files)
+	if fresh {
+		l.controls = make([]*fileControls, len(files))
 		for i := range files {
-			cb := <Input.Checkbox label="" style={{Background: "theme.primary"}} onChange={func(bool) { l.changed() }} />
-			l.checks[i] = cb
+			l.controls[i] = l.newControls()
+		}
+		if l.list != nil {
+			l.list.ScrollToKey(0, giode.LazyAlignStart)
 		}
 	}
 	// Two torrents can have the same number of files with different priorities.
 	for i, file := range files {
-		if len(files) != len(l.files) || l.files[i].Path != file.Path || l.files[i].Priority != file.Priority {
-			l.checks[i].SetChecked(file.Priority != model.PrioritySkip)
+		if fresh || l.files[i].Path != file.Path || l.files[i].Priority != file.Priority {
+			l.controls[i].set(file.Priority)
 		}
 	}
 	l.files = files
 }
 
-// Priorities is each file's priority from its checkbox.
+// Priorities is each file's chosen priority.
 func (l *FileList) Priorities() []model.FilePriority {
-	out := make([]model.FilePriority, len(l.checks))
-	for i, cb := range l.checks {
-		if cb.Checked() {
-			out[i] = model.PriorityNormal
-			if i < len(l.files) && l.files[i].Priority == model.PriorityHigh {
-				out[i] = model.PriorityHigh
-			}
-		}
+	out := make([]model.FilePriority, len(l.controls))
+	for i, c := range l.controls {
+		out[i] = c.priority
 	}
 	return out
 }
 
+// setAll skips every file, or wants every one, keeping those already high.
 func (l *FileList) setAll(on bool) {
-	for _, cb := range l.checks {
-		cb.SetChecked(on)
+	for _, c := range l.controls {
+		switch {
+		case !on:
+			c.set(model.PrioritySkip)
+		case c.priority == model.PrioritySkip:
+			c.set(model.PriorityNormal)
+		}
 	}
 	l.changed()
 }
@@ -52,8 +118,8 @@ func (l *FileList) changed() {
 }
 
 func (l *FileList) selectedSize() (n int, size int64) {
-	for i, cb := range l.checks {
-		if cb.Checked() {
+	for i, c := range l.controls {
+		if c.priority != model.PrioritySkip {
 			n++
 			size += l.files[i].Size
 		}

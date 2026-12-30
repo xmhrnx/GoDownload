@@ -163,15 +163,27 @@ func (m *Manager) SetFilePriorities(id string, prios []model.FilePriority) error
 		if e.d.Torrent == nil {
 			return
 		}
+		more := wantsMore(e.d.Torrent.Files, prios)
 		e.d.Torrent.Files = append([]model.FilePriority(nil), prios...)
 		if e.torrent != nil {
 			e.torrent.SetPriorities(prios)
 		}
 		// Wanting more of a finished torrent means downloading again.
-		if e.d.Status.Finished() && !e.running() {
+		if more && e.d.Status.Finished() && !e.running() {
 			e.d.Status, e.d.Stopped = model.StatusQueued, false
 		}
 	})
+}
+
+// wantsMore reports whether prios wants a file that old skipped. A file with
+// no priority recorded is wanted.
+func wantsMore(old, prios []model.FilePriority) bool {
+	for i, p := range old {
+		if p == model.PrioritySkip && (i >= len(prios) || prios[i] != model.PrioritySkip) {
+			return true
+		}
+	}
+	return false
 }
 
 // UpdateURL replaces an expired link with a fresh one and retries.

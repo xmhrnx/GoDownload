@@ -8,7 +8,8 @@ import (
 )
 
 // DialogFrame lays out a dialog: an icon and title, the body, and the
-// buttons right-aligned at the bottom.
+// buttons right-aligned at the bottom. A body too tall for the window is the
+// part that gives way, so the buttons always show.
 func DialogFrame(icon, title, subtitle string, body giode.Element, buttons ...giode.Element) giode.Element {
 	return <stack style={{Gap: 18, Width: -1}}>
 		       <row style={{Gap: 12, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
@@ -23,7 +24,7 @@ func DialogFrame(icon, title, subtitle string, body giode.Element, buttons ...gi
 				       </visible>
 			       </stack>
 		       </row>
-		       {body}
+		       {Shrink(body)}
 		       <row style={{Gap: 8, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
 			       <box style={{FlexGrow: 1}} />
 			       {...buttons}

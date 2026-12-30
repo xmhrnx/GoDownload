@@ -26,6 +26,7 @@ type Dialog struct {
 	autoName string
 	opts     *Options
 	list     *giode.ScrollElement
+	body     *body
 	ctx      context.Context
 	stop     context.CancelFunc
 
@@ -53,6 +54,7 @@ func NewDialog(s *state.State) *Dialog {
 		         style={{ScrollBar: giode.ScrollBar{AutoHide: true, Width: 5}}}
 		         fitContent={true}
 	         />
+	d.body = newBody(d)
 	d.cancel = <button
 		           label="Cancel"
 		           style={theme.QuietButton}
@@ -93,18 +95,6 @@ func (d *Dialog) content() giode.Element {
 			       buttons={[]giode.Element{d.torrent, d.cancel, d.next}}
 		       />
 	}
-	hasHTTP, hasTorrent := false, false
-	var torrentFiles giode.Element
-	for _, e := range d.entries {
-		if e.torrent != nil {
-			hasTorrent = true
-			if len(d.entries) == 1 && e.meta.Name != "" {
-				torrentFiles = e.files
-			}
-		} else {
-			hasHTTP = true
-		}
-	}
 	subtitle := ""
 	if len(d.entries) > 1 {
 		subtitle = fmt.Sprintf("%d downloads", len(d.entries))
@@ -113,12 +103,7 @@ func (d *Dialog) content() giode.Element {
 		       icon="download"
 		       title="New download"
 		       subtitle={subtitle}
-		       body={<stack style={{Gap: 14, Width: -1}}>
-			             <box style={{Width: -1, MaxHeight: 240}}>{d.list}</box>
-			             <visible if={torrentFiles != nil}>{torrentFiles}</visible>
-			             <divider style={{Color: "theme.border"}} />
-			             <d.opts.View single={len(d.entries) == 1} hasHTTP={hasHTTP} hasTorrent={hasTorrent} />
-		             </stack>}
+		       body={d.body}
 		       buttons={[]giode.Element{d.cancel, d.add}}
 	       />
 }

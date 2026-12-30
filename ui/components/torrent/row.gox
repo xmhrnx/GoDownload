@@ -12,12 +12,12 @@ import (
 	"github.com/godownload/godownload/ui/theme"
 )
 
-func fileRow(file model.TorrentFile, check giode.Element, progress bool) giode.Element {
+func fileRow(file model.TorrentFile, c *fileControls, progress bool) giode.Element {
 	cat := categorize.ByName(file.Path, "")
 	dir := path.Dir(file.Path)
-	return <row style={{Gap: 10, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap,
-		       Padding: giode.SymmetricInset(4, 5)}}>
-		       {check}
+	return <row style={{Gap: 10, Align: giode.AlignCenter, Width: -1, Height: rowHeight, Wrap: giode.WrapNoWrap,
+		       Padding: giode.Inset{Left: 4, Right: 12}}}>
+		       {c.check}
 		       <theme.Icon name={theme.CategoryIcon(cat)} size={15} c={theme.CategoryColor(cat)} />
 		       <stack style={{FlexGrow: 1, Gap: 1}}>
 			       <text props={path.Base(file.Path)} style={theme.Ellipsis(giode.Styles{FontSize: theme.SizeBody, Color: "theme.text"})} />
@@ -32,6 +32,7 @@ func fileRow(file model.TorrentFile, check giode.Element, progress bool) giode.E
 				       </box>
 			       </visible>
 			       <text props={format.Bytes(file.Size)} style={theme.Muted(theme.SizeSmall)} />
+			       {c.menu}
 		       </row>
 	       </row>
 }

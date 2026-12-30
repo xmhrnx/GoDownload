@@ -15,7 +15,7 @@ require golang.org/x/mod v0.41.0 // indirect
 
 require (
 	fyne.io/systray v1.12.2 // indirect
-	gioui.org v0.10.2 // indirect
+	gioui.org v0.10.2
 	gioui.org/shader v1.0.9 // indirect
 	gioui.org/x v0.10.2 // indirect
 	git.sr.ht/~jackmordaunt/go-toast v1.0.0 // indirect
